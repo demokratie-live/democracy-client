@@ -3,7 +3,7 @@ import { IOSIcons } from "@expo/config-types";
 import packageJson from "./package.json";
 const APP_VARIANT = process.env.APP_VARIANT;
 const APPLE_PAY_MERCHANT_ID = "merchant.de.democracy-deutschland.clientapp";
-// Lokale Geräte-Builds, solange Merchant ID/Zertifikat fehlen (T006): DISABLE_APPLE_PAY=true
+// Lokale Geräte-Builds, solange Merchant ID/Zertifikat fehlen (docs/DONATIONS.md): DISABLE_APPLE_PAY=true
 const APPLE_PAY_ENABLED = process.env.DISABLE_APPLE_PAY !== "true";
 
 const getBundleIdentifier = () => {
@@ -153,7 +153,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
-      // In-App-Spenden (specs/001-in-app-donations): Apple-Pay-Entitlement und Google-Pay-Meta-Data.
+      // In-App-Spenden (docs/DONATIONS.md): Apple-Pay-Entitlement und Google-Pay-Meta-Data.
       // Die Merchant ID gilt für production und internal (gleiches Apple-Team).
       "@stripe/stripe-react-native",
       {

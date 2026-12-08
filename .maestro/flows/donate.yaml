@@ -1,5 +1,5 @@
 appId: de.democracy-deutschland.clientapp.internal
-# In-App-Spenden (specs/001-in-app-donations, quickstart V8/V9): Spenden-Screen öffnen,
+# In-App-Spenden (docs/DONATIONS.md, Testszenarien V8/V9): Spenden-Screen öffnen,
 # Monatlich nur mit E-Mail, Mindestbetrag-Hinweis, Betrag wählen, Stripe-Zahlungsfenster öffnen.
 # Voraussetzung: internal-Build gegen eine API mit DONATIONS_ENABLED=true (Stripe-Testmodus).
 ---
@@ -15,7 +15,7 @@ appId: de.democracy-deutschland.clientapp.internal
 - assertVisible: "Direkt in der App spenden"
 - assertVisible:
     id: "donate-iban"
-# Monatlich: ohne E-Mail ist der Button deaktiviert (FR-007, T046)
+# Monatlich: ohne E-Mail ist der Button deaktiviert
 - tapOn:
     id: "donate-interval-monthly"
 - assertVisible:

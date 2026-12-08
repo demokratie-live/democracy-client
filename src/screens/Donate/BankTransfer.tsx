@@ -18,8 +18,8 @@ import {
 } from "./content";
 
 /**
- * Bankverbindung für Überweisung und Dauerauftrag – auf beiden Plattformen sichtbar (FR-012) und
- * Fallback, wenn In-App-Zahlungen deaktiviert oder nicht erreichbar sind (FR-013).
+ * Bankverbindung für Überweisung und Dauerauftrag – auf beiden Plattformen sichtbar und
+ * Fallback, wenn In-App-Zahlungen deaktiviert oder nicht erreichbar sind.
  * Werte aus `GET /donations/v1/config`, ersatzweise aus dem App-Bundle.
  */
 

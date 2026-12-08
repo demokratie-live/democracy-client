@@ -73,13 +73,15 @@ The application uses a combination of state management solutions:
 3. Token is attached to GraphQL requests using Apollo Link Context
 4. Protected routes check for valid authentication
 
-### In-App Donations (specs/001-in-app-donations)
+### In-App Donations
 
-Donations are a deliberately separate module so that payment data never touches accounts or votes.
+Donations are a deliberately separate service so that payment data never touches accounts or votes.
 
-- **Transport:** plain REST against `democracy-api` under `/donations/v1` (`src/api/donations/client.ts`),
+- **Transport:** plain REST (`src/api/donations/client.ts`) against the donations service
+  (democracy-development `services/donations`, public URL `api.democracy-app.de/donations/v1`),
   **not** GraphQL and **without** the app's auth headers (no device hash, no phone hash, no JWT). The
-  server mounts the router before its auth middleware and logs no IPs for these paths.
+  service runs separately from `democracy-api` with its own database; the ingress logs no access lines
+  for these paths.
 - **Payment UI:** Stripe PaymentSheet in deferred-intent mode (`src/screens/Donate/usePaymentSheetDonation.ts`).
   The sheet collects the payment method; only after confirmation does the server create the
   PaymentIntent (one-time) or the Billing subscription (monthly). Card data never reaches our servers.
@@ -97,8 +99,9 @@ Donations are a deliberately separate module so that payment data never touches 
   unreachable or `enabled: false`, the app shows only funding status and bank details
   (`useDonationConfig` fallback). Fee preview uses the same integer formula as the server
   (`src/lib/donationFees.ts`); the server's amount is authoritative.
-- **Docs:** server runbook in `democracy-api/docs/DONATIONS.md`; build notes in `docs/deployment/IOS.md`
-  and `docs/deployment/ANDROID.md`.
+- **Docs:** test scenarios and release checklist in `docs/DONATIONS.md`; API contract and runbook in
+  democracy-development `services/donations/README.md`; build notes in `docs/deployment/IOS.md` and
+  `docs/deployment/ANDROID.md`.
 
 ## App Variants
 

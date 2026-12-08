@@ -48,7 +48,7 @@ const Link = styled.Text`
   text-decoration-line: underline;
 `;
 
-// Pragmatische Prüfung wie auf dem Server (democracy-api validation.ts)
+// Pragmatische Prüfung wie auf dem Server (Spenden-Service `src/validation.ts`)
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type CompletedDonation = Extract<DonationOutcome, { status: "succeeded" | "processing" }> & {

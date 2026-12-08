@@ -1,8 +1,8 @@
 import type { DonationFees, DonationInterval } from "../api/donations/types";
 
 /**
- * Anzeige der Gebührenübernahme (FR-001b). Identische Formel wie
- * democracy-api `src/donations/fees.ts` – verbindlich ist der Server, die App zeigt den Betrag nur
+ * Anzeige der Gebührenübernahme. Identische Formel wie im Spenden-Service
+ * (`services/donations/src/fees.ts`) – verbindlich ist der Server, die App zeigt den Betrag nur
  * vorab an:
  *
  *   T = max( (A + fixCard) / (1 − pctCard − b), (A + fixSepa) / (1 − b) ),  b = billingPct nur monatlich

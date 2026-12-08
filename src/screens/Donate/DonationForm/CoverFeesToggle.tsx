@@ -32,7 +32,7 @@ interface Props {
   disabled?: boolean;
 }
 
-/** FR-001b: freiwillige Übernahme der Zahlungsgebühr – standardmäßig aus, Aufschlag sichtbar. */
+/** Freiwillige Übernahme der Zahlungsgebühr – standardmäßig aus, Aufschlag sichtbar. */
 export const CoverFeesToggle: React.FC<Props> = ({ value, onChange, surchargeCents, disabled }) => {
   const label = surchargeCents > 0 ? `Zahlungsgebühr übernehmen (+${formatEuro(surchargeCents)})` : "Zahlungsgebühr übernehmen";
   return (

@@ -25,7 +25,7 @@ interface Props {
   disabled?: boolean;
 }
 
-/** FR-007: Pflicht bei monatlichen Spenden (Belege, Verwaltungslink), sonst optional. */
+/** Pflicht bei monatlichen Spenden (Belege, Verwaltungslink), sonst optional. */
 export const EmailField: React.FC<Props> = ({ value, onChange, required, disabled }) => {
   const label = required ? "E-Mail für Bestätigungen und Verwaltung" : "E-Mail für die Spendenbestätigung (optional)";
   return (

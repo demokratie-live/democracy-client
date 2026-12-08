@@ -12,7 +12,7 @@ import type { DonationConfig } from "./types";
 /**
  * Lädt die Spendenkonfiguration (`GET /donations/v1/config`).
  *
- * Fallback (FR-013, Edge Case „Zahlungsdienst nicht erreichbar"): Ist der Server nicht erreichbar
+ * Fallback (Kill-Switch, Zahlungsdienst nicht erreichbar): Ist der Server nicht erreichbar
  * oder die Antwort ungültig, gilt die In-App-Zahlung als deaktiviert; die App zeigt dann nur
  * Finanzierungsstand und Bankverbindung aus dem App-Bundle.
  */

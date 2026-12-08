@@ -27,7 +27,7 @@ interface Props {
   testID?: string;
 }
 
-/** FR-011: Während eines laufenden Vorgangs deaktiviert – Mehrfachtippen löst keine zweite Zahlung aus. */
+/** Während eines laufenden Vorgangs deaktiviert – Mehrfachtippen löst keine zweite Zahlung aus. */
 export const DonateButton: React.FC<Props> = ({ label, onPress, disabled, busy, testID = "donate-submit" }) => (
   <Container
     inactive={disabled || busy}

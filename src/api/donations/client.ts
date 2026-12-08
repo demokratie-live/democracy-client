@@ -5,9 +5,9 @@ import { GRAPHQL_URL } from "../config";
 import { DonationConfigSchema, DonationErrorBodySchema } from "./types";
 
 /**
- * HTTP-Client für die Donations-API von democracy-api (`/donations/v1`).
+ * HTTP-Client für den Spenden-Service (`/donations/v1`, democracy-development `services/donations`).
  *
- * Datenschutz (Constitution Prinzip I, FR-005/FR-006): Dieser Client nutzt bewusst NICHT Apollo und
+ * Datenschutz: Dieser Client nutzt bewusst NICHT Apollo und
  * sendet keine DEMOCRACY-Auth-Header (x-token, Device-Hash, Telefon). Spenden dürfen technisch nicht
  * mit Nutzerkonto oder Abstimmungen verknüpfbar sein.
  */
@@ -37,7 +37,7 @@ const INVALID_RESPONSE_MESSAGE =
 /**
  * Neuer Idempotency-Key für JEDEN Bezahlversuch (also jeden `confirmHandler`-Aufruf). Derselbe Key
  * wird nur verwendet, um denselben Request nach einem Netzwerkfehler zu wiederholen
- * (contracts/donations-api.md).
+ * (API-Vertrag: README des Spenden-Service).
  */
 export const newIdempotencyKey = (): string => Crypto.randomUUID();
 

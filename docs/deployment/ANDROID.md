@@ -76,7 +76,7 @@ The fastlane setup is integrated with GitHub Actions for automated builds and de
 
 ## In-App Donations (Google Pay)
 
-Required for `specs/001-in-app-donations` (Stripe PaymentSheet with Google Pay). Google Play allows
+Required for in-app donations (`docs/DONATIONS.md`, Stripe PaymentSheet with Google Pay). Google Play allows
 "tax exempt donations" outside Google Play Billing (Payments policy, section 3).
 
 1. **Manifest** – handled by the Stripe config plugin in `app.config.ts`
@@ -90,7 +90,7 @@ Required for `specs/001-in-app-donations` (Stripe PaymentSheet with Google Pay).
 4. **Play Console** – update the *Data safety* form (email address, payment info processed by Stripe)
    and keep the Freistellungsbescheid ready in case review asks for proof of tax-exempt status.
 
-## Data safety (Play Console) – draft (T071)
+## Data safety (Play Console) – draft
 
 Based on the code as of 2026-11-19 and the rewritten privacy policy. Items marked **[CHECK]** need a
 decision before submission.

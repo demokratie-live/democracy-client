@@ -11,7 +11,7 @@ import { MonthlyDonationStatusSchema, PortalSessionSchema, type MonthlyDonationS
  * (Zuordnung 90 Tage nach Ende gelöscht), wird der lokale Schlüssel entfernt.
  */
 
-/** Muss zu `PORTAL_RETURN_URL` in democracy-api (routes/manage.ts) passen. */
+/** Muss zu `PORTAL_RETURN_URL` im Spenden-Service (`src/routes/manage.ts`) passen. */
 const PORTAL_RETURN_URL = "democracy://donate/manage";
 const GENERIC_ERROR = "Das hat leider nicht geklappt. Bitte versuche es später erneut.";
 const KEYCHAIN_ERROR = "Deine Dauerspende konnte auf diesem Gerät gerade nicht geladen werden. Bitte versuche es erneut.";

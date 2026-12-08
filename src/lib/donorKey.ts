@@ -2,7 +2,7 @@ import * as Crypto from "expo-crypto";
 import * as Keychain from "react-native-keychain";
 
 /**
- * Spender-Schlüssel für Dauerspenden (research.md R8, data-model.md §7): 32 Zufallsbytes, base64url,
+ * Spender-Schlüssel für Dauerspenden: 32 Zufallsbytes, base64url,
  * nur auf diesem Gerät gespeichert. Der Server kennt nur den SHA-256-Hash. Keine Verbindung zu
  * DEMOCRACY-Konto oder Abstimmungen.
  *

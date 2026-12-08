@@ -74,7 +74,7 @@ After testing in TestFlight:
 
 ## In-App Donations (Apple Pay)
 
-Required for `specs/001-in-app-donations` (Stripe PaymentSheet with Apple Pay). DEMOCRACY Deutschland e.V.
+Required for in-app donations (`docs/DONATIONS.md`, Stripe PaymentSheet with Apple Pay). DEMOCRACY Deutschland e.V.
 is approved by Apple as a nonprofit (App Review Guideline 3.2.1(vi)); offering Apple Pay is mandatory.
 
 1. **Merchant ID** – Apple Developer → Certificates, Identifiers & Profiles → Identifiers → Merchant IDs:
@@ -101,7 +101,7 @@ is approved by Apple as a nonprofit (App Review Guideline 3.2.1(vi)); offering A
    (internal build uses Stripe test mode). Update the App Privacy section (email address, payment info
    processed by Stripe).
 
-## App Privacy (App Store Connect) – draft (T071)
+## App Privacy (App Store Connect) – draft
 
 Based on the code as of 2026-11-19 and the rewritten privacy policy (website
 `content/legal/datenschutz.md`). Apple's "linked to you" means linked to the user's **identity**

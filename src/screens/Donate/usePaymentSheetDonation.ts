@@ -17,8 +17,8 @@ import { formatEuro } from "../../lib/formatEuro";
 import { STRIPE_RETURN_URL } from "./StripeDonationProvider";
 
 /**
- * Öffnet das Stripe-Zahlungsfenster im Deferred-Intent-Verfahren (research.md R2, T031):
- * Das Fenster zeigt den Betrag; erst wenn die Spender:in bestätigt, legt democracy-api den
+ * Öffnet das Stripe-Zahlungsfenster im Deferred-Intent-Verfahren:
+ * Das Fenster zeigt den Betrag; erst wenn die Spender:in bestätigt, legt der Spenden-Service den
  * PaymentIntent an (`confirmHandler`), und das SDK bestätigt ihn mit dem zurückgegebenen clientSecret.
  * Zahlungsarten kommen aus dem Standard-Zahlungsprofil des Stripe-Kontos.
  *
@@ -146,7 +146,7 @@ export const usePaymentSheetDonation = () => {
           testEnv: isInternalVariant,
         },
         defaultBillingDetails: email ? { email } : undefined,
-        // FR-008: nur erheben, was die gewählte Zahlungsart zwingend verlangt (z. B. Name + E-Mail bei SEPA)
+        // Nur erheben, was die gewählte Zahlungsart zwingend verlangt (z. B. Name + E-Mail bei SEPA)
         billingDetailsCollectionConfiguration: {
           name: PaymentSheet.CollectionMode.AUTOMATIC,
           email: PaymentSheet.CollectionMode.AUTOMATIC,
@@ -161,7 +161,7 @@ export const usePaymentSheetDonation = () => {
           // daher legt der Server PaymentIntents ausdrücklich mit „automatic" an. Nach einem SDK-Update
           // (mit dem nächsten Expo-Upgrade) kann auf automatic_async umgestellt werden.
           // Für Rechnungen von Subscriptions legt Stripe den PaymentIntent selbst mit „automatic" an
-          // (geprüft 2026-11-19, research.md R12) – passt also auch für monatlich.
+          // (geprüft 2026-11-19) – passt also auch für monatlich.
           mode: {
             amount: chargedAmountCents,
             currencyCode: "EUR",
@@ -191,7 +191,7 @@ export const usePaymentSheetDonation = () => {
                   idempotencyKey,
                   schema: MonthlyDonationCreatedSchema,
                 });
-                // Erst jetzt dauerhaft speichern (contracts/donations-api.md). Scheitert das, bleibt die
+                // Erst jetzt dauerhaft speichern (siehe API-Vertrag). Scheitert das, bleibt die
                 // Dauerspende über den Login-Link aus der Willkommensmail verwaltbar.
                 await saveDonorKey(donorKey).catch((error: unknown) => {
                   if (__DEV__) console.warn("[donations] saveDonorKey", String(error));
@@ -245,7 +245,7 @@ export const usePaymentSheetDonation = () => {
         return { status: "failed", message: presentError.localizedMessage ?? GENERIC_ERROR };
       }
 
-      // SEPA-Lastschriften sind nach der Bestätigung zunächst „processing" (FR-010: „wird eingezogen").
+      // SEPA-Lastschriften sind nach der Bestätigung zunächst „processing" (Danke-Screen: „wird eingezogen").
       let status: "succeeded" | "processing" = "succeeded";
       if (clientSecret) {
         const { paymentIntent } = await retrievePaymentIntent(clientSecret).catch(() => ({ paymentIntent: null }));

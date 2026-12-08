@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Schemas gemäß specs/001-in-app-donations/contracts/donations-api.md.
+ * Schemas gemäß API-Vertrag in democracy-development `services/donations/README.md`.
  * Beträge sind immer Integer in Cent, Währung immer EUR.
  *
  * Zahlungsarten kommen nicht aus dieser Konfiguration: Das Stripe-SDK nutzt das Standard-

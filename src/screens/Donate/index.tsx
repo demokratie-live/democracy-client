@@ -68,7 +68,7 @@ export const DonateScreen: React.FC = () => {
     }
   }, [data, donationStatus]);
 
-  // FR-013: Ohne aktive Konfiguration (Kill-Switch, Server nicht erreichbar) nur Finanzierungsstand + Bankverbindung.
+  // Ohne aktive Konfiguration (Kill-Switch, Server nicht erreichbar) nur Finanzierungsstand + Bankverbindung.
   const publishableKey = config.enabled ? config.publishableKey : null;
 
   const showThanks = (donation: CompletedDonation) => {

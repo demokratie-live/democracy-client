@@ -8,7 +8,7 @@ import { formatLongDate } from "../../lib/formatDate";
 import { formatEuro } from "../../lib/formatEuro";
 
 /**
- * FR-010: Danke-Bildschirm mit Betrag, Rhythmus und Status („erfolgreich" bzw. „wird eingezogen").
+ * Danke-Bildschirm mit Betrag, Rhythmus und Status („erfolgreich" bzw. „wird eingezogen").
  * Gestaltet wie der Spenden-Screen nach der SMS-Verifikation (src/screens/Verification/Donate.tsx).
  */
 
