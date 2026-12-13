@@ -1,0 +1,152 @@
+// Expo-Config-Plugin: UIScene-Lifecycle für iOS 27.
+//
+// Apps, die mit dem iOS-27-SDK gebaut sind, starten ohne Scene-Lifecycle nicht mehr
+// (TN3187). React Native 0.76 / Expo 52 erzeugen noch ein reines AppDelegate-Setup.
+// Dieses Plugin ergänzt:
+//   1. UIApplicationSceneManifest in der Info.plist (eine Scene, kein Multi-Window),
+//   2. einen SceneDelegate in AppDelegate.mm, der das React-Native-Fenster an die
+//      UIWindowScene hängt und URLs, Universal Links und Lifecycle-Events an den
+//      AppDelegate weiterreicht – dort bleiben RCTLinkingManager und Expo-Subscriber zuständig.
+//
+// Als Config-Plugin bleibt die Anpassung bei jedem `expo prebuild` erhalten (CNG).
+// Entfällt, sobald Expo die Scene-Unterstützung selbst mitbringt.
+const { withAppDelegate, withInfoPlist } = require("expo/config-plugins");
+
+const MARKER = "// @democracy/scene-lifecycle";
+
+const SCENE_DELEGATE = `
+${MARKER}
+@interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
+@property (nonatomic, strong) UIWindow *window;
+@end
+
+@implementation SceneDelegate
+
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions
+{
+  if (![scene isKindOfClass:[UIWindowScene class]]) {
+    return;
+  }
+  AppDelegate *appDelegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+
+  // Unter Scenes fehlen Kaltstart-URLs in den launchOptions. Für Linking.getInitialURL()
+  // werden sie hier nachgebildet und an die Bridge übergeben.
+  NSMutableDictionary *launchOptions = [NSMutableDictionary new];
+  NSURL *url = connectionOptions.URLContexts.anyObject.URL;
+  if (url) {
+    launchOptions[UIApplicationLaunchOptionsURLKey] = url;
+  }
+  for (NSUserActivity *activity in connectionOptions.userActivities) {
+    if ([activity.activityType isEqualToString:NSUserActivityTypeBrowsingWeb]) {
+      launchOptions[UIApplicationLaunchOptionsUserActivityDictionaryKey] = @{
+        UIApplicationLaunchOptionsUserActivityTypeKey : activity.activityType,
+        @"UIApplicationLaunchOptionsUserActivityKey" : activity,
+      };
+      break;
+    }
+  }
+
+  UIView *rootView = [appDelegate.rootViewFactory viewWithModuleName:appDelegate.moduleName
+                                                   initialProperties:appDelegate.initialProps
+                                                       launchOptions:launchOptions];
+  UIViewController *rootViewController = [appDelegate createRootViewController];
+  [appDelegate setRootView:rootView toRootViewController:rootViewController];
+
+  self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
+  self.window.rootViewController = rootViewController;
+  appDelegate.window = self.window;
+  [self.window makeKeyAndVisible];
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts
+{
+  UIApplication *application = UIApplication.sharedApplication;
+  for (UIOpenURLContext *context in URLContexts) {
+    NSMutableDictionary *options = [NSMutableDictionary new];
+    if (context.options.sourceApplication) {
+      options[UIApplicationOpenURLOptionsSourceApplicationKey] = context.options.sourceApplication;
+    }
+    if (context.options.annotation) {
+      options[UIApplicationOpenURLOptionsAnnotationKey] = context.options.annotation;
+    }
+    options[UIApplicationOpenURLOptionsOpenInPlaceKey] = @(context.options.openInPlace);
+    [application.delegate application:application openURL:context.URL options:options];
+  }
+}
+
+- (void)scene:(UIScene *)scene continueUserActivity:(NSUserActivity *)userActivity
+{
+  UIApplication *application = UIApplication.sharedApplication;
+  [application.delegate application:application
+               continueUserActivity:userActivity
+                 restorationHandler:^(NSArray<id<UIUserActivityRestoring>> *_Nullable restorableObjects){
+                 }];
+}
+
+// Unter Scenes ruft UIKit die App-Lifecycle-Methoden des AppDelegate nicht mehr auf.
+- (void)sceneDidBecomeActive:(UIScene *)scene
+{
+  [UIApplication.sharedApplication.delegate applicationDidBecomeActive:UIApplication.sharedApplication];
+}
+
+- (void)sceneWillResignActive:(UIScene *)scene
+{
+  [UIApplication.sharedApplication.delegate applicationWillResignActive:UIApplication.sharedApplication];
+}
+
+- (void)sceneWillEnterForeground:(UIScene *)scene
+{
+  [UIApplication.sharedApplication.delegate applicationWillEnterForeground:UIApplication.sharedApplication];
+}
+
+- (void)sceneDidEnterBackground:(UIScene *)scene
+{
+  [UIApplication.sharedApplication.delegate applicationDidEnterBackground:UIApplication.sharedApplication];
+}
+
+@end
+`;
+
+const SUPER_LAUNCH = "  return [super application:application didFinishLaunchingWithOptions:launchOptions];";
+
+function withSceneManifest(config) {
+  return withInfoPlist(config, (cfg) => {
+    cfg.modResults.UIApplicationSceneManifest = {
+      UIApplicationSupportsMultipleScenes: false,
+      UISceneConfigurations: {
+        UIWindowSceneSessionRoleApplication: [
+          {
+            UISceneConfigurationName: "Default Configuration",
+            UISceneDelegateClassName: "SceneDelegate",
+          },
+        ],
+      },
+    };
+    return cfg;
+  });
+}
+
+function withSceneDelegate(config) {
+  return withAppDelegate(config, (cfg) => {
+    const { language, contents } = cfg.modResults;
+    if (language !== "objcpp" && language !== "objc") {
+      throw new Error(`withSceneLifecycle: AppDelegate in ${language} wird nicht unterstützt`);
+    }
+    if (contents.includes(MARKER)) return cfg;
+    if (!contents.includes(SUPER_LAUNCH)) {
+      throw new Error("withSceneLifecycle: Aufruf von [super application:didFinishLaunchingWithOptions:] nicht gefunden");
+    }
+    cfg.modResults.contents =
+      contents.replace(
+        SUPER_LAUNCH,
+        "  // Das Fenster legt der SceneDelegate an (UIScene-Lifecycle).\n" +
+          "  self.automaticallyLoadReactNativeWindow = NO;\n\n" +
+          SUPER_LAUNCH,
+      ) + SCENE_DELEGATE;
+    return cfg;
+  });
+}
+
+module.exports = function withSceneLifecycle(config) {
+  return withSceneDelegate(withSceneManifest(config));
+};

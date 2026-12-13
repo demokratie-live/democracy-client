@@ -135,6 +135,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     // Xcode 27: Pod-Mindestversion ≥ 15.0 und fmt mit C++17 (siehe plugins/withXcodePodsCompatibility.js)
     ["./plugins/withXcodePodsCompatibility", { deploymentTarget: "15.5" }],
+    // iOS 27: UIScene-Lifecycle, sonst startet die App nicht (siehe plugins/withSceneLifecycle.js)
+    "./plugins/withSceneLifecycle",
     [
       "expo-notifications",
       {
