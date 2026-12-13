@@ -16,6 +16,8 @@ const MARKER = "// @democracy/scene-lifecycle";
 
 const SCENE_DELEGATE = `
 ${MARKER}
+#import <React/RCTConstants.h>
+
 @interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
 @property (nonatomic, strong) UIWindow *window;
 @end
@@ -27,12 +29,29 @@ ${MARKER}
   if (![scene isKindOfClass:[UIWindowScene class]]) {
     return;
   }
-  AppDelegate *appDelegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+  UIApplication *application = UIApplication.sharedApplication;
+  AppDelegate *appDelegate = (AppDelegate *)application.delegate;
+  NSURL *url = connectionOptions.URLContexts.anyObject.URL;
+
+  // Fenster existiert schon: Debug-Build (expo-dev-launcher braucht das Fenster bereits in
+  // didFinishLaunching) oder erneutes Verbinden der Scene. Dann nur an die Scene hängen und
+  // Links wie bei laufender App weiterreichen.
+  if (appDelegate.window.rootViewController != nil) {
+    self.window = appDelegate.window;
+    self.window.windowScene = (UIWindowScene *)scene;
+    [self.window makeKeyAndVisible];
+    if (url) {
+      [appDelegate application:application openURL:url options:@{}];
+    }
+    for (NSUserActivity *activity in connectionOptions.userActivities) {
+      [self scene:scene continueUserActivity:activity];
+    }
+    return;
+  }
 
   // Unter Scenes fehlen Kaltstart-URLs in den launchOptions. Für Linking.getInitialURL()
   // werden sie hier nachgebildet und an die Bridge übergeben.
   NSMutableDictionary *launchOptions = [NSMutableDictionary new];
-  NSURL *url = connectionOptions.URLContexts.anyObject.URL;
   if (url) {
     launchOptions[UIApplicationLaunchOptionsURLKey] = url;
   }
@@ -81,6 +100,15 @@ ${MARKER}
                continueUserActivity:userActivity
                  restorationHandler:^(NSArray<id<UIUserActivityRestoring>> *_Nullable restorableObjects){
                  }];
+}
+
+// Hält Dimensions bei Split View und Stage Manager aktuell (vorher über RCTAppDelegate).
+- (void)windowScene:(UIWindowScene *)windowScene
+    didUpdateCoordinateSpace:(id<UICoordinateSpace>)previousCoordinateSpace
+        interfaceOrientation:(UIInterfaceOrientation)previousInterfaceOrientation
+             traitCollection:(UITraitCollection *)previousTraitCollection
+{
+  [[NSNotificationCenter defaultCenter] postNotificationName:RCTWindowFrameDidChangeNotification object:self];
 }
 
 // Unter Scenes ruft UIKit die App-Lifecycle-Methoden des AppDelegate nicht mehr auf.
@@ -139,8 +167,11 @@ function withSceneDelegate(config) {
     cfg.modResults.contents =
       contents.replace(
         SUPER_LAUNCH,
-        "  // Das Fenster legt der SceneDelegate an (UIScene-Lifecycle).\n" +
-          "  self.automaticallyLoadReactNativeWindow = NO;\n\n" +
+        "  // Release: Das Fenster legt der SceneDelegate an (UIScene-Lifecycle).\n" +
+          "  // Debug: expo-dev-launcher braucht es schon hier, der SceneDelegate hängt es nur an.\n" +
+          "#if !DEBUG\n" +
+          "  self.automaticallyLoadReactNativeWindow = NO;\n" +
+          "#endif\n\n" +
           SUPER_LAUNCH,
       ) + SCENE_DELEGATE;
     return cfg;
