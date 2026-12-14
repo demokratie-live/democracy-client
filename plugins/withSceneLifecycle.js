@@ -16,6 +16,20 @@ const MARKER_BASE = "// @democracy/scene-lifecycle";
 const MARKER = `${MARKER_BASE} v2`;
 const LAUNCH_OPTIONS = "DEMSceneLaunchOptions";
 
+// Workaround für Expo SDK < 58; ab SDK 58 erzeugt prebuild selbst einen SceneDelegate. Bei einem
+// Expo-Update über MAX_EXPO_SDK bricht prebuild hier bewusst ab, damit das Plugin geprüft und
+// entfernt wird (samt Eintrag in app.config.ts).
+const MAX_EXPO_SDK = 57;
+
+function assertExpoSdk(maxSdk) {
+  const major = Number(require("expo/package.json").version.split(".")[0]);
+  if (major > maxSdk) {
+    throw new Error(
+      `withSceneLifecycle: Workaround für Expo SDK ≤ ${maxSdk}, installiert ist SDK ${major}. ` +
+        "Expo bringt den UIScene-Lifecycle selbst mit; Plugin und Eintrag in app.config.ts entfernen.",
+    );
+  }
+}
 
 const SCENE_DELEGATE = `
 ${MARKER}
@@ -151,6 +165,8 @@ const SUPER_LAUNCH = "  return [super application:application didFinishLaunching
 
 function withSceneManifest(config) {
   return withInfoPlist(config, (cfg) => {
+    // Nur beim prebuild prüfen, damit expo start/install/doctor beim Upgrade weiter laufen.
+    assertExpoSdk(MAX_EXPO_SDK);
     cfg.modResults.UIApplicationSceneManifest = {
       UIApplicationSupportsMultipleScenes: false,
       UISceneConfigurations: {
