@@ -10,12 +10,32 @@
 // in ios/). Entfällt, sobald Expo/React Native aktualisiert sind.
 const { withPodfile } = require("expo/config-plugins");
 
-const MARKER = "# @democracy/xcode-pods-compatibility";
+const MARKER_BASE = "# @democracy/xcode-pods-compatibility";
+const MARKER = `${MARKER_BASE} v2`;
+
+// Workaround für Expo SDK 52. Bei einem Expo-Update bricht prebuild hier bewusst ab, damit das
+// Plugin geprüft und, wenn nicht mehr nötig, entfernt wird (samt Eintrag in app.config.ts).
+const MAX_EXPO_SDK = 52;
+
+function assertExpoSdk(maxSdk) {
+  const major = Number(require("expo/package.json").version.split(".")[0]);
+  if (major > maxSdk) {
+    throw new Error(
+      `withXcodePodsCompatibility: Workaround für Expo SDK ≤ ${maxSdk}, installiert ist SDK ${major}. ` +
+        "Prüfen, ob er noch nötig ist; sonst Plugin und Eintrag in app.config.ts entfernen.",
+    );
+  }
+}
 
 module.exports = function withXcodePodsCompatibility(config, { deploymentTarget = "15.5" } = {}) {
   return withPodfile(config, (cfg) => {
+    // Nur beim prebuild prüfen, damit expo start/install/doctor beim Upgrade weiter laufen.
+    assertExpoSdk(MAX_EXPO_SDK);
     const contents = cfg.modResults.contents;
     if (contents.includes(MARKER)) return cfg;
+    if (contents.includes(MARKER_BASE)) {
+      throw new Error("withXcodePodsCompatibility: ios/ enthält eine ältere Fassung, bitte `expo prebuild --clean`");
+    }
 
     const snippet = [
       "",
