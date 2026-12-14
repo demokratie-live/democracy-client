@@ -139,6 +139,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         enableBackgroundRemoteNotifications: true,
       },
     ],
+    // Android 7–13 kennt ISRG Root X2 nicht → Bundestag-PDFs laden nicht (siehe Plugin)
+    [
+      "./plugins/withAndroidNetworkSecurityConfig",
+      {
+        certificates: [
+          "./assets/certificates/isrg-root-x2.crt",
+          "./assets/certificates/root-ye.crt",
+          "./assets/certificates/root-yr.crt",
+        ],
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,
