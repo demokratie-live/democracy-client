@@ -12,7 +12,10 @@
 // Entfällt, sobald Expo die Scene-Unterstützung selbst mitbringt.
 const { withAppDelegate, withInfoPlist } = require("expo/config-plugins");
 
-const MARKER = "// @democracy/scene-lifecycle";
+const MARKER_BASE = "// @democracy/scene-lifecycle";
+const MARKER = `${MARKER_BASE} v2`;
+const LAUNCH_OPTIONS = "DEMSceneLaunchOptions";
+
 
 const SCENE_DELEGATE = `
 ${MARKER}
@@ -51,7 +54,7 @@ ${MARKER}
 
   // Unter Scenes fehlen Kaltstart-URLs in den launchOptions. Für Linking.getInitialURL()
   // werden sie hier nachgebildet und an die Bridge übergeben.
-  NSMutableDictionary *launchOptions = [NSMutableDictionary new];
+  NSMutableDictionary *launchOptions = [${LAUNCH_OPTIONS} mutableCopy] ?: [NSMutableDictionary new];
   if (url) {
     launchOptions[UIApplicationLaunchOptionsURLKey] = url;
   }
@@ -75,6 +78,15 @@ ${MARKER}
   self.window.rootViewController = rootViewController;
   appDelegate.window = self.window;
   [self.window makeKeyAndVisible];
+
+  // Wie ohne Scenes zusätzlich an den AppDelegate (Expo-Subscriber, z. B. expo-linking).
+  // RN hört zu diesem Zeitpunkt noch nicht zu, Linking.getInitialURL() kommt aus den launchOptions.
+  if (url) {
+    [appDelegate application:application openURL:url options:@{}];
+  }
+  for (NSUserActivity *activity in connectionOptions.userActivities) {
+    [self scene:scene continueUserActivity:activity];
+  }
 }
 
 - (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts
@@ -161,6 +173,9 @@ function withSceneDelegate(config) {
       throw new Error(`withSceneLifecycle: AppDelegate in ${language} wird nicht unterstützt`);
     }
     if (contents.includes(MARKER)) return cfg;
+    if (contents.includes(MARKER_BASE)) {
+      throw new Error("withSceneLifecycle: ios/ enthält eine ältere Fassung, bitte `expo prebuild --clean`");
+    }
     if (!contents.includes(SUPER_LAUNCH)) {
       throw new Error("withSceneLifecycle: Aufruf von [super application:didFinishLaunchingWithOptions:] nicht gefunden");
     }
@@ -172,8 +187,10 @@ function withSceneDelegate(config) {
           "#if !DEBUG\n" +
           "  self.automaticallyLoadReactNativeWindow = NO;\n" +
           "#endif\n\n" +
+          `  ${LAUNCH_OPTIONS} = launchOptions;\n\n` +
           SUPER_LAUNCH,
-      ) + SCENE_DELEGATE;
+      ).replace("@implementation AppDelegate", `static NSDictionary *${LAUNCH_OPTIONS} = nil;\n\n@implementation AppDelegate`) +
+      SCENE_DELEGATE;
     return cfg;
   });
 }
