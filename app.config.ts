@@ -143,6 +143,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "./plugins/withAndroidNetworkSecurityConfig",
       {
+        // Nur für Bundestag-Server (inkl. Subdomains wie dserver.bundestag.de), nicht app-weit
+        domains: ["bundestag.de"],
         certificates: [
           "./assets/certificates/isrg-root-x2.crt",
           "./assets/certificates/root-ye.crt",

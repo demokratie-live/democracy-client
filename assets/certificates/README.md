@@ -1,8 +1,8 @@
 # Zusätzliche Root-Zertifikate (Android)
 
 Diese Root-Zertifikate von Let's Encrypt trägt `plugins/withAndroidNetworkSecurityConfig.js` als
-zusätzliche Vertrauensanker in die Android-App ein. Die System-CAs bleiben gültig. Hintergrund steht
-im Plugin.
+zusätzliche Vertrauensanker in die Android-App ein, nur für `bundestag.de` und Subdomains
+(`domain-config`). Die System-CAs bleiben gültig. Hintergrund steht im Plugin.
 
 | Datei              | Zertifikat   | SHA-256-Fingerprint                                                                               | Quelle                                             |
 | ------------------ | ------------ | ------------------------------------------------------------------------------------------------- | -------------------------------------------------- |

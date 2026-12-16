@@ -7,9 +7,13 @@
 // hier, damit auch die kürzeste Kette (… ← Root YE bzw. Root YR) funktioniert, falls ein Server sie
 // ausliefert. Fingerprints: siehe assets/certificates/README.md.
 //
-// Die System-CAs bleiben vertrauenswürdig, die Datei ergänzt sie nur. Debug-Builds bekommen eine eigene
-// Variante mit erlaubtem Klartext (Metro, lokale API über http): Sobald networkSecurityConfig gesetzt
-// ist, ignoriert Android das Attribut usesCleartextTraffic aus dem Debug-Manifest.
+// Die zusätzlichen Anker gelten nur für die angegebenen Domains (domain-config, inkl. Subdomains),
+// nicht app-weit. Alle anderen Verbindungen, z. B. zur eigenen API, vertrauen wie bisher nur den
+// System-CAs. Auch für die Domains bleiben die System-CAs vertrauenswürdig.
+//
+// Debug-Builds bekommen eine eigene Variante mit erlaubtem Klartext (Metro, lokale API über http):
+// Sobald networkSecurityConfig gesetzt ist, ignoriert Android das Attribut usesCleartextTraffic aus
+// dem Debug-Manifest. domain-config erbt cleartextTrafficPermitted von base-config.
 //
 // Als Config-Plugin bleibt das bei jedem `expo prebuild` erhalten (CNG, kein Handeingriff in android/).
 const fs = require("fs");
@@ -21,7 +25,7 @@ const CONFIG_NAME = "network_security_config";
 const toResourceName = (file) =>
   path.basename(file, path.extname(file)).toLowerCase().replace(/[^a-z0-9_]/g, "_");
 
-const buildXml = (resourceNames, { cleartextTrafficPermitted }) =>
+const buildXml = (resourceNames, domains, { cleartextTrafficPermitted }) =>
   [
     '<?xml version="1.0" encoding="utf-8"?>',
     "<!-- Generiert von plugins/withAndroidNetworkSecurityConfig.js, nicht von Hand ändern. -->",
@@ -29,9 +33,15 @@ const buildXml = (resourceNames, { cleartextTrafficPermitted }) =>
     `  <base-config cleartextTrafficPermitted="${cleartextTrafficPermitted}">`,
     "    <trust-anchors>",
     '      <certificates src="system" />',
-    ...resourceNames.map((name) => `      <certificates src="@raw/${name}" />`),
     "    </trust-anchors>",
     "  </base-config>",
+    "  <domain-config>",
+    ...domains.map((domain) => `    <domain includeSubdomains="true">${domain}</domain>`),
+    "    <trust-anchors>",
+    '      <certificates src="system" />',
+    ...resourceNames.map((name) => `      <certificates src="@raw/${name}" />`),
+    "    </trust-anchors>",
+    "  </domain-config>",
     "</network-security-config>",
     "",
   ].join("\n");
@@ -41,9 +51,15 @@ const writeFile = (file, contents) => {
   fs.writeFileSync(file, contents);
 };
 
-module.exports = function withAndroidNetworkSecurityConfig(config, { certificates = [] } = {}) {
+module.exports = function withAndroidNetworkSecurityConfig(
+  config,
+  { certificates = [], domains = [] } = {},
+) {
   if (certificates.length === 0) {
     throw new Error("withAndroidNetworkSecurityConfig: keine Zertifikate angegeben");
+  }
+  if (domains.length === 0) {
+    throw new Error("withAndroidNetworkSecurityConfig: keine Domains angegeben");
   }
 
   config = withDangerousMod(config, [
@@ -61,11 +77,11 @@ module.exports = function withAndroidNetworkSecurityConfig(config, { certificate
 
       writeFile(
         path.join(appSrc, "main", "res", "xml", `${CONFIG_NAME}.xml`),
-        buildXml(resourceNames, { cleartextTrafficPermitted: false }),
+        buildXml(resourceNames, domains, { cleartextTrafficPermitted: false }),
       );
       writeFile(
         path.join(appSrc, "debug", "res", "xml", `${CONFIG_NAME}.xml`),
-        buildXml(resourceNames, { cleartextTrafficPermitted: true }),
+        buildXml(resourceNames, domains, { cleartextTrafficPermitted: true }),
       );
       return cfg;
     },
