@@ -23,6 +23,8 @@ export type DonationFees = z.infer<typeof DonationFeesSchema>;
 
 export const DonationConfigSchema = z.object({
   enabled: z.boolean(),
+  /** false: nur Einzelspenden anbieten. Bestehende Dauerspenden bleiben verwaltbar. */
+  monthlyEnabled: z.boolean(),
   publishableKey: z.string().startsWith("pk_").nullable(),
   merchantDisplayName: z.string(),
   merchantCountryCode: z.string().length(2),
@@ -45,16 +47,20 @@ export const DonationErrorBodySchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
 
-/** Body von POST /one-time und POST /monthly. */
-export interface DonationRequestBody {
+/** Body von PATCH /monthly, Teil des Bodys von POST /one-time und POST /monthly. */
+export interface DonationAmountBody {
   amountCents: number;
   coverFees: boolean;
+  /** Angezeigter Gesamtbetrag; weicht der Server ab → 409 amount_changed, bevor etwas geändert wird. */
+  expectedChargedAmountCents: number;
+}
+
+/** Body von POST /one-time und POST /monthly. */
+export interface DonationRequestBody extends DonationAmountBody {
   email?: string;
   paymentMethodId: string;
   platform: "ios" | "android";
   appVersion?: string;
-  /** Angezeigter Gesamtbetrag; weicht der Server ab → 409 amount_changed, bevor etwas angelegt wird. */
-  expectedChargedAmountCents?: number;
 }
 
 export const OneTimeDonationResponseSchema = z.object({

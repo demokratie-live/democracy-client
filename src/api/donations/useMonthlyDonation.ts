@@ -1,14 +1,21 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { deleteDonorKeyIfUnchanged, loadDonorKey } from "../../lib/donorKey";
+import { loadDonor, type Donor } from "../../lib/donorKey";
 import { DonationApiError, donationRequest, newIdempotencyKey } from "./client";
-import { MonthlyDonationStatusSchema, PortalSessionSchema, type MonthlyDonationStatus } from "./types";
+import {
+  MonthlyDonationStatusSchema,
+  PortalSessionSchema,
+  type DonationAmountBody,
+  type MonthlyDonationStatus,
+} from "./types";
+import { invalidateDonationConfig } from "./useDonationConfig";
 
 /**
- * Dauerspende verwalten (T053): Status laden, Betrag ändern, kündigen, Kundenportal öffnen.
- * Ohne Spender-Schlüssel auf dem Gerät gibt es nichts zu laden. Antwortet der Server mit `404`
- * (Zuordnung 90 Tage nach Ende gelöscht), wird der lokale Schlüssel entfernt.
+ * Dauerspende verwalten: Status laden, Betrag ändern, kündigen, Kundenportal öffnen.
+ * Ohne Zugangsdaten auf dem Gerät gibt es nichts zu laden. Antwortet der Server mit `404`, gilt: keine
+ * Dauerspende. Die Zugangsdaten bleiben trotzdem gespeichert – sonst ginge der Zugang verloren, wenn der
+ * Server einmal falsch konfiguriert ist. Eine neue Dauerspende überschreibt sie.
  */
 
 /** Muss zu `PORTAL_RETURN_URL` im Spenden-Service (`src/routes/manage.ts`) passen. */
@@ -16,7 +23,7 @@ const PORTAL_RETURN_URL = "democracy://donate/manage";
 const GENERIC_ERROR = "Das hat leider nicht geklappt. Bitte versuche es später erneut.";
 const KEYCHAIN_ERROR = "Deine Dauerspende konnte auf diesem Gerät gerade nicht geladen werden. Bitte versuche es erneut.";
 
-/** Nur die ausdrückliche Antwort „keine Dauerspende zu diesem Schlüssel" – keine beliebige 404. */
+/** Nur die ausdrückliche Antwort „keine Dauerspende zu diesen Zugangsdaten“ – keine beliebige 404. */
 const isNotFound = (error: unknown) =>
   error instanceof DonationApiError && error.status === 404 && error.code === "not_found";
 
@@ -38,47 +45,37 @@ interface State {
 
 const messageOf = (error: unknown) => (error instanceof DonationApiError ? error.message : GENERIC_ERROR);
 
-export const useMonthlyDonation = () => {
+interface Options {
+  /** Gebühren haben sich geändert: Konfiguration neu laden, damit die Anzeige wieder stimmt. */
+  onConfigStale?: () => void;
+}
+
+export const useMonthlyDonation = ({ onConfigStale }: Options = {}) => {
   const [state, setState] = useState<State>({ loading: true, status: null, error: null });
   const [busy, setBusy] = useState<Action | null>(null);
 
-  /** Gibt die Fehlermeldung zurück (oder null, wenn die Dauerspende nicht mehr existiert). */
-  const handleError = useCallback(
-    async (error: unknown, donorKey: string, requestStartedAt: number): Promise<string | null> => {
-    if (isNotFound(error)) {
-      await deleteDonorKeyIfUnchanged(donorKey, requestStartedAt).catch(() => undefined);
-      setState({ loading: false, status: null, error: null });
-      return null;
-    }
-    const message = messageOf(error);
-    setState((previous) => ({ ...previous, loading: false, error: message }));
-    return message;
-    },
-    [],
-  );
-
   const refresh = useCallback(async () => {
-    let donorKey: string | null;
+    let donor: Donor | null;
     try {
-      donorKey = await loadDonorKey();
+      donor = await loadDonor();
     } catch {
-      // Lesefehler ≠ „kein Schlüssel": sonst entfiele die Sperre gegen eine zweite Dauerspende.
+      // Lesefehler ≠ „keine Dauerspende": sonst entfiele die Sperre gegen eine zweite.
       setState({ loading: false, status: null, error: KEYCHAIN_ERROR });
       return;
     }
-    if (!donorKey) {
+    if (!donor?.subscriptionId) {
       setState({ loading: false, status: null, error: null });
       return;
     }
     setState((previous) => ({ ...previous, loading: true, error: null }));
-    const requestStartedAt = Date.now();
     try {
-      const status = await donationRequest("/monthly", { donorKey, schema: MonthlyDonationStatusSchema });
+      const status = await donationRequest("/monthly", { donor, schema: MonthlyDonationStatusSchema });
       setState({ loading: false, status, error: null });
     } catch (error) {
-      await handleError(error, donorKey, requestStartedAt);
+      if (isNotFound(error)) setState({ loading: false, status: null, error: null });
+      else setState((previous) => ({ ...previous, loading: false, error: messageOf(error) }));
     }
-  }, [handleError]);
+  }, []);
 
   // Bei jedem Anzeigen neu laden (z. B. nach Rückkehr aus Verwaltung oder Danke-Screen).
   useFocusEffect(
@@ -88,51 +85,51 @@ export const useMonthlyDonation = () => {
   );
 
   /** Führt eine Aktion aus; Rückgabe: Fehlermeldung oder null bei Erfolg. */
-  const run = useCallback(
-    async (action: Action, request: (donorKey: string) => Promise<MonthlyDonationStatus | null>) => {
-      const donorKey = await loadDonorKey().catch(() => null);
-      if (!donorKey) return KEYCHAIN_ERROR;
-      setBusy(action);
-      const requestStartedAt = Date.now();
-      try {
-        const status = await request(donorKey);
-        if (status) setState({ loading: false, status, error: null });
-        return null;
-      } catch (error) {
-        return (await handleError(error, donorKey, requestStartedAt)) ?? GENERIC_ERROR;
-      } finally {
-        setBusy(null);
+  const run = async (action: Action, request: (donor: Donor) => Promise<MonthlyDonationStatus>) => {
+    const donor = await loadDonor().catch(() => null);
+    if (!donor?.subscriptionId) return KEYCHAIN_ERROR;
+    setBusy(action);
+    try {
+      const status = await request(donor);
+      setState({ loading: false, status, error: null });
+      return null;
+    } catch (error) {
+      if (error instanceof DonationApiError && error.code === "amount_changed") {
+        invalidateDonationConfig();
+        onConfigStale?.();
       }
-    },
-    [handleError],
-  );
+      return messageOf(error);
+    } finally {
+      setBusy(null);
+    }
+  };
 
-  const updateAmount = (amountCents: number, coverFees: boolean) =>
-    run("update", (donorKey) =>
+  const updateAmount = (body: DonationAmountBody) =>
+    run("update", (donor) =>
       donationRequest("/monthly", {
         method: "PATCH",
-        body: { amountCents, coverFees },
-        donorKey,
+        body,
+        donor,
         idempotencyKey: newIdempotencyKey(),
         schema: MonthlyDonationStatusSchema,
       }),
     );
 
   const cancel = () =>
-    run("cancel", (donorKey) =>
-      donationRequest("/monthly", { method: "DELETE", donorKey, schema: MonthlyDonationStatusSchema }),
+    run("cancel", (donor) =>
+      donationRequest("/monthly", { method: "DELETE", donor, schema: MonthlyDonationStatusSchema }),
     );
 
   /** Zahlungsart ändern und Belege: Stripe-Kundenportal im In-App-Browser, danach neu laden. */
   const openPortal = () =>
-    run("portal", async (donorKey) => {
+    run("portal", async (donor) => {
       const { url } = await donationRequest("/monthly/portal-session", {
         method: "POST",
-        donorKey,
+        donor,
         schema: PortalSessionSchema,
       });
       await WebBrowser.openAuthSessionAsync(url, PORTAL_RETURN_URL);
-      return donationRequest("/monthly", { donorKey, schema: MonthlyDonationStatusSchema });
+      return donationRequest("/monthly", { donor, schema: MonthlyDonationStatusSchema });
     });
 
   return { ...state, busy, refresh, updateAmount, cancel, openPortal };

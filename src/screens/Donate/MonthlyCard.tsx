@@ -54,7 +54,7 @@ interface Props {
   status: MonthlyDonationStatus;
 }
 
-/** T055: „Deine Dauerspende" auf dem Spenden-Screen, sobald auf diesem Gerät eine läuft. */
+/** „Deine Dauerspende" auf dem Spenden-Screen, sobald auf diesem Gerät eine läuft. */
 export const MonthlyCard: React.FC<Props> = ({ status }) => {
   const line = statusLine(status);
   return (

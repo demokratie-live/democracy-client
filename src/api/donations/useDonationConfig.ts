@@ -21,10 +21,11 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export const FALLBACK_DONATION_CONFIG: DonationConfig = {
   enabled: false,
+  monthlyEnabled: false,
   publishableKey: null,
   merchantDisplayName: "DEMOCRACY Deutschland e.V.",
   merchantCountryCode: "DE",
-  defaultInterval: "monthly",
+  defaultInterval: "one_time",
   minAmountCents: 500,
   maxAmountCents: 100000,
   presets: { one_time: [1000, 2500, 5000, 10000], monthly: [500, 1000, 1500, 2500] },

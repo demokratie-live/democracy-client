@@ -2,18 +2,23 @@ import * as Crypto from "expo-crypto";
 import * as Keychain from "react-native-keychain";
 
 /**
- * Spender-Schlüssel für Dauerspenden: 32 Zufallsbytes, base64url,
- * nur auf diesem Gerät gespeichert. Der Server kennt nur den SHA-256-Hash. Keine Verbindung zu
- * DEMOCRACY-Konto oder Abstimmungen.
+ * Zugang zur Dauerspende: ein Spender-Schlüssel (32 Zufallsbytes, base64url) und die Abo-Nummer, beide
+ * nur auf diesem Gerät im Schlüsselbund. Der Spenden-Service hat keine Datenbank; bei Stripe liegt nur
+ * der SHA-256-Hash des Schlüssels. Keine Verbindung zu DEMOCRACY-Konto oder Abstimmungen.
  *
- * `THIS_DEVICE_ONLY`: Der Schlüssel wandert nicht über Backups auf andere Geräte (Signal-Prinzip);
- * geräteunabhängig verwaltet man die Dauerspende über den Stripe-Login-Link per E-Mail.
+ * `THIS_DEVICE_ONLY`: Der Eintrag wandert nicht über Backups auf andere Geräte (Signal-Prinzip). Auf
+ * einem anderen Gerät verwaltet man die Dauerspende über den Login-Link des Stripe-Kundenportals.
  */
 
 const SERVICE = "de.democracy.donorKey";
-/** Benutzername-Feld: Präfix + Speicherzeitpunkt (ms), siehe `deleteDonorKeyIfUnchanged`. */
-const USERNAME_PREFIX = "donor:";
+const SUBSCRIPTION_PREFIX = "sub_";
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
+export interface Donor {
+  key: string;
+  /** Abo-Nummer der zuletzt angelegten Dauerspende; null vor der ersten. */
+  subscriptionId: string | null;
+}
 
 /** base64url ohne Padding (RFC 4648 §5) – unabhängig davon, ob die JS-Engine `btoa` kennt. */
 export const toBase64Url = (bytes: Uint8Array): string => {
@@ -28,28 +33,21 @@ export const toBase64Url = (bytes: Uint8Array): string => {
   return out;
 };
 
-export const generateDonorKey = (): string => toBase64Url(Crypto.getRandomBytes(32));
+export const createDonor = (): Donor => ({ key: toBase64Url(Crypto.getRandomBytes(32)), subscriptionId: null });
 
-interface StoredKey {
-  key: string;
-  /** Zeitpunkt des Speicherns (ms); 0 bei Einträgen ohne Zeitstempel. */
-  savedAt: number;
-}
-
-const readEntry = async (): Promise<StoredKey | null> => {
-  const credentials = await Keychain.getGenericPassword({ service: SERVICE });
-  if (!credentials) return null;
-  const savedAt = Number(credentials.username.startsWith(USERNAME_PREFIX) ? credentials.username.slice(USERNAME_PREFIX.length) : 0);
-  return { key: credentials.password, savedAt: Number.isFinite(savedAt) ? savedAt : 0 };
+const readEntry = async (): Promise<Donor | null> => {
+  const entry = await Keychain.getGenericPassword({ service: SERVICE });
+  if (!entry) return null;
+  const subscriptionId = entry.username.startsWith(SUBSCRIPTION_PREFIX) ? entry.username : null;
+  return { key: entry.password, subscriptionId };
 };
 
 /**
  * Liest den Eintrag; ein Lesefehler wird einmal wiederholt. Bleibt er unlesbar – etwa auf Android nach
  * einer Backup-Wiederherstellung ohne den zugehörigen Keystore-Schlüssel –, wird er zurückgesetzt:
- * Das Gerät verhält sich dann wie ein neues (Verwaltung weiter über den Login-Link per E-Mail), statt
- * Spenden und Verwaltung dauerhaft zu blockieren.
+ * Das Gerät verhält sich dann wie ein neues, statt Spenden und Verwaltung dauerhaft zu blockieren.
  */
-const loadEntry = async (): Promise<StoredKey | null> => {
+export const loadDonor = async (): Promise<Donor | null> => {
   try {
     return await readEntry();
   } catch {
@@ -63,24 +61,10 @@ const loadEntry = async (): Promise<StoredKey | null> => {
   }
 };
 
-export const loadDonorKey = async (): Promise<string | null> => (await loadEntry())?.key ?? null;
-
 /** Erst aufrufen, wenn der Server die Dauerspende angelegt hat (`200` auf `POST /monthly`). */
-export const saveDonorKey = async (key: string): Promise<void> => {
-  await Keychain.setGenericPassword(`${USERNAME_PREFIX}${Date.now()}`, key, {
+export const saveDonor = async ({ key, subscriptionId }: Donor): Promise<void> => {
+  await Keychain.setGenericPassword(subscriptionId ?? "", key, {
     service: SERVICE,
     accessible: Keychain.ACCESSIBLE.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
   });
-};
-
-/**
- * Bei `404 not_found` vom Server (Dauerspende beendet und Zuordnung gelöscht) – aber nur, wenn noch
- * derselbe Schlüssel gespeichert ist **und** er vor Beginn der Anfrage gespeichert wurde. Sonst könnte
- * eine langsame Statusabfrage einen Schlüssel löschen, der inzwischen (auch derselbe, wiederverwendete)
- * für eine neue Dauerspende gespeichert wurde.
- */
-export const deleteDonorKeyIfUnchanged = async (expected: string, requestStartedAt: number): Promise<void> => {
-  const entry = await loadEntry();
-  if (!entry || entry.key !== expected || entry.savedAt > requestStartedAt) return;
-  await Keychain.resetGenericPassword({ service: SERVICE });
 };

@@ -16,7 +16,7 @@ const DonateThanks: FC = () => {
       status={params.status === "processing" ? "processing" : "succeeded"}
       interval={params.interval === "monthly" ? "monthly" : "one_time"}
       chargedAmountCents={Number(params.amount) || 0}
-      confirmationMailed={params.mail === "1"}
+      receiptMailed={params.mail === "1"}
       nextChargeAt={nextCharge && !Number.isNaN(nextCharge.getTime()) ? nextCharge : null}
     />
   );

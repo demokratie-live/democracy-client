@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import type { z } from "zod";
+import type { Donor } from "../../lib/donorKey";
 import { GRAPHQL_URL } from "../config";
 import { DonationConfigSchema, DonationErrorBodySchema } from "./types";
 
@@ -44,8 +45,8 @@ export const newIdempotencyKey = (): string => Crypto.randomUUID();
 interface RequestOptions<T> {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
-  /** Spender-Schlüssel (base64url) für Verwaltungsendpunkte. */
-  donorKey?: string;
+  /** Zugang zur Dauerspende (Spender-Schlüssel und Abo-Nummer). */
+  donor?: Donor;
   idempotencyKey?: string;
   /** HTTP-Cache des Geräts umgehen (z. B. nach geänderten Gebühren). */
   noCache?: boolean;
@@ -64,14 +65,17 @@ const fetchWithTimeout = async (url: string, init: RequestInit) => {
 
 export async function donationRequest<T>(
   path: string,
-  { method = "GET", body, donorKey, idempotencyKey, noCache, schema }: RequestOptions<T>,
+  { method = "GET", body, donor, idempotencyKey, noCache, schema }: RequestOptions<T>,
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
-  if (donorKey) headers.Authorization = `DonorKey ${donorKey}`;
+  if (donor) {
+    headers.Authorization = `DonorKey ${donor.key}`;
+    if (donor.subscriptionId) headers["Donation-Subscription"] = donor.subscriptionId;
+  }
   // Status einer Dauerspende nie aus dem Geräte-Cache; Konfiguration nur auf ausdrücklichen Wunsch.
-  if (noCache || donorKey) headers["Cache-Control"] = "no-cache";
+  if (noCache || donor) headers["Cache-Control"] = "no-cache";
 
   const init: RequestInit = {
     method,

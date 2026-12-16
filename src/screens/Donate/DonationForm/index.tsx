@@ -52,14 +52,14 @@ const Link = styled.Text`
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type CompletedDonation = Extract<DonationOutcome, { status: "succeeded" | "processing" }> & {
-  /** true, wenn in der App eine E-Mail angegeben wurde – dann kommt eine Bestätigungsmail */
+  /** true, wenn in der App eine E-Mail angegeben wurde – dann kommt eine Quittung */
   emailProvided: boolean;
 };
 
 interface Props {
   config: DonationConfig;
   onCompleted: (donation: CompletedDonation) => void;
-  /** Auf diesem Gerät läuft schon eine Dauerspende (T055) – eine zweite ist gesperrt. */
+  /** Auf diesem Gerät läuft schon eine Dauerspende – eine zweite ist gesperrt. */
   monthlyBlocked?: boolean;
   /** Die Gebühren haben sich geändert – Konfiguration neu laden. */
   onConfigStale?: () => void;
@@ -68,8 +68,9 @@ interface Props {
 export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBlocked = false, onConfigStale }) => {
   const { donate } = usePaymentSheetDonation();
   const navigation = useNavigation();
-  const [interval, setInterval] = useState<DonationInterval>(config.defaultInterval);
-  const [amountCents, setAmountCents] = useState<number | null>(config.presets[config.defaultInterval][0] ?? null);
+  const initialInterval = config.monthlyEnabled ? config.defaultInterval : "one_time";
+  const [interval, setInterval] = useState<DonationInterval>(initialInterval);
+  const [amountCents, setAmountCents] = useState<number | null>(config.presets[initialInterval][0] ?? null);
   const [coverFees, setCoverFees] = useState(false);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -131,7 +132,7 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
   return (
     <>
       <Headline>Direkt in der App spenden</Headline>
-      <IntervalToggle value={interval} onChange={changeInterval} disabled={busy} />
+      {config.monthlyEnabled && <IntervalToggle value={interval} onChange={changeInterval} disabled={busy} />}
       <Section>
         <AmountPicker
           key={interval}

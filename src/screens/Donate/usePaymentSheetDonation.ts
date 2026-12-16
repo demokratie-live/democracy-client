@@ -12,7 +12,7 @@ import {
   type DonationInterval,
   type DonationRequestBody,
 } from "../../api/donations/types";
-import { generateDonorKey, loadDonorKey, saveDonorKey } from "../../lib/donorKey";
+import { createDonor, loadDonor, saveDonor, type Donor } from "../../lib/donorKey";
 import { formatEuro } from "../../lib/formatEuro";
 import { STRIPE_RETURN_URL } from "./StripeDonationProvider";
 
@@ -22,9 +22,10 @@ import { STRIPE_RETURN_URL } from "./StripeDonationProvider";
  * PaymentIntent an (`confirmHandler`), und das SDK bestätigt ihn mit dem zurückgegebenen clientSecret.
  * Zahlungsarten kommen aus dem Standard-Zahlungsprofil des Stripe-Kontos.
  *
- * Monatlich (T044): Der Server legt eine Subscription an und liefert das clientSecret der ersten
+ * Monatlich: Der Server legt eine Subscription an und liefert das clientSecret der ersten
  * Rechnung; `setupFutureUsage: OffSession` speichert die Zahlungsart für die Folgemonate. Der
- * Spender-Schlüssel wird vorher erzeugt (bzw. wiederverwendet) und erst nach `200` gespeichert.
+ * Spender-Schlüssel wird vorher erzeugt (bzw. wiederverwendet) und erst nach `200` zusammen mit der
+ * neuen Abo-Nummer gespeichert.
  */
 
 export type DonationOutcome =
@@ -54,7 +55,7 @@ export interface DonationInput {
 }
 
 const isInternalVariant = (Constants.expoConfig?.extra?.appVariant ?? "internal") === "internal";
-// Ohne Merchant ID (lokale Builds vor T006) wird Apple Pay nicht angeboten
+// Ohne Merchant ID (lokale Builds) wird Apple Pay nicht angeboten
 const applePayAvailable = Boolean(Constants.expoConfig?.extra?.applePayMerchantId);
 const appVersion = Application.nativeApplicationVersion ?? undefined;
 const platform = Platform.OS === "android" ? "android" : "ios";
@@ -109,13 +110,13 @@ export const usePaymentSheetDonation = () => {
       // zurück, und die Tastatur blitzt kurz auf, bevor der Danke-Screen erscheint.
       Keyboard.dismiss();
 
-      // Vorhandenen Schlüssel wiederverwenden: Der Server ersetzt eine unbezahlte Dauerspende und
-      // sperrt eine zweite aktive (409). Ist der Keychain nicht lesbar, abbrechen – ein neuer Schlüssel
-      // würde die Sperre umgehen und den alten überschreiben.
-      let donorKey: string | null = null;
+      // Vorhandene Zugangsdaten wiederverwenden: Anhand der Abo-Nummer ersetzt der Server eine unbezahlte
+      // Dauerspende und sperrt eine zweite aktive (409). Ist der Schlüsselbund nicht lesbar, abbrechen –
+      // neue Zugangsdaten würden die Sperre umgehen und die alten überschreiben.
+      let donor: Donor | null = null;
       if (monthly) {
         try {
-          donorKey = (await loadDonorKey()) ?? generateDonorKey();
+          donor = (await loadDonor()) ?? createDonor();
         } catch {
           return { status: "failed", message: KEYCHAIN_ERROR };
         }
@@ -183,18 +184,20 @@ export const usePaymentSheetDonation = () => {
             const idempotencyKey = newIdempotencyKey();
             let serverAmount: number | null = null;
             try {
-              if (monthly && donorKey) {
+              if (monthly && donor) {
                 const response = await donationRequest("/monthly", {
                   method: "POST",
                   body,
-                  donorKey,
+                  donor,
                   idempotencyKey,
                   schema: MonthlyDonationCreatedSchema,
                 });
+                // Ein weiterer Versuch im selben Fenster (z. B. andere Karte) ersetzt diese Dauerspende.
+                donor = { key: donor.key, subscriptionId: response.subscriptionId };
                 // Erst jetzt dauerhaft speichern (siehe API-Vertrag). Scheitert das, bleibt die
-                // Dauerspende über den Login-Link aus der Willkommensmail verwaltbar.
-                await saveDonorKey(donorKey).catch((error: unknown) => {
-                  if (__DEV__) console.warn("[donations] saveDonorKey", String(error));
+                // Dauerspende über den Login-Link des Kundenportals verwaltbar.
+                await saveDonor(donor).catch((error: unknown) => {
+                  if (__DEV__) console.warn("[donations] saveDonor", String(error));
                 });
                 clientSecret = response.clientSecret;
                 nextChargeAt = response.currentPeriodEnd ?? null;

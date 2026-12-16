@@ -27,7 +27,7 @@ interface Props {
 
 /** Pflicht bei monatlichen Spenden (Belege, Verwaltungslink), sonst optional. */
 export const EmailField: React.FC<Props> = ({ value, onChange, required, disabled }) => {
-  const label = required ? "E-Mail für Bestätigungen und Verwaltung" : "E-Mail für die Spendenbestätigung (optional)";
+  const label = required ? "E-Mail für Quittungen und Verwaltung" : "E-Mail für die Quittung (optional)";
   return (
     <>
       <Label>{label}</Label>

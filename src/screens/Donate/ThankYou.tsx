@@ -57,9 +57,9 @@ interface Props {
   status: "succeeded" | "processing";
   interval: "one_time" | "monthly";
   chargedAmountCents: number;
-  /** Nur anzeigen, wenn wirklich eine Bestätigungsmail verschickt wird (E-Mail angegeben) */
-  confirmationMailed: boolean;
-  /** Dauerspende: nächster Abbuchungstermin (T045) */
+  /** Stripe verschickt nur dann eine Quittung, wenn eine E-Mail-Adresse angegeben wurde. */
+  receiptMailed: boolean;
+  /** Dauerspende: nächster Abbuchungstermin */
   nextChargeAt?: Date | null;
 }
 
@@ -68,7 +68,7 @@ export const ThankYou: React.FC<Props> = ({
   status,
   interval,
   chargedAmountCents,
-  confirmationMailed,
+  receiptMailed,
   nextChargeAt,
 }) => {
   const amount = formatEuro(chargedAmountCents);
@@ -79,6 +79,12 @@ export const ThankYou: React.FC<Props> = ({
       : interval === "monthly"
         ? " ist eingerichtet."
         : " ist erfolgreich bei uns eingegangen.";
+  const receipt =
+    interval === "monthly"
+      ? "Nach jeder Abbuchung bekommst Du eine Quittung per Mail."
+      : status === "processing"
+        ? "Sobald Deine Spende eingegangen ist, bekommst Du eine Quittung per Mail."
+        : "Die Quittung bekommst Du per Mail.";
 
   return (
     <Container>
@@ -96,7 +102,7 @@ export const ThankYou: React.FC<Props> = ({
             "\n\nJede Spende hilft dem DEMOCRACY Deutschland e.V., seine unabhängige, überparteiliche und gemeinnützige demokratische Arbeit voranzubringen."
           }
         </TextNormal>
-        {confirmationMailed && <TextNormal>{"\n\nWir schicken Dir eine Bestätigung per Mail."}</TextNormal>}
+        {receiptMailed && <TextNormal>{`\n\n${receipt}`}</TextNormal>}
       </TextCenter>
       <ButtonContainer>
         <Button

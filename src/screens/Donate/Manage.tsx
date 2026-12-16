@@ -16,7 +16,7 @@ import { SecondaryButton } from "./SecondaryButton";
 import { useAnnounce } from "./useAnnounce";
 
 /**
- * T054: Dauerspende verwalten – Status, Betrag ändern, Zahlungsart (Stripe-Kundenportal), kündigen.
+ * Dauerspende verwalten – Status, Betrag ändern, Zahlungsart (Stripe-Kundenportal), kündigen.
  * Kündigen braucht vom Spenden-Screen aus 3 Interaktionen: „Verwalten" → „Kündigen" → Bestätigen.
  */
 
@@ -102,8 +102,10 @@ const Center = styled.View`
 `;
 
 export const ManageMonthlyDonation: React.FC = () => {
-  const { config } = useDonationConfig();
-  const { loading, status, error, busy, refresh, updateAmount, cancel, openPortal } = useMonthlyDonation();
+  const { config, reload: reloadConfig } = useDonationConfig();
+  const { loading, status, error, busy, refresh, updateAmount, cancel, openPortal } = useMonthlyDonation({
+    onConfigStale: reloadConfig,
+  });
   const [amountCents, setAmountCents] = useState<number | null>(null);
   const [coverFees, setCoverFees] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -135,11 +137,11 @@ export const ManageMonthlyDonation: React.FC = () => {
               {config.portalLoginUrl && (
                 <>
                   <Muted style={{ textAlign: "center", marginTop: 12 }}>
-                    Du hast Deine Dauerspende auf einem anderen Gerät eingerichtet? Mit dem Link aus Deiner
-                    Willkommens-Mail kannst Du sie auch hier verwalten.
+                    Du hast Deine Dauerspende auf einem anderen Gerät eingerichtet? Melde Dich mit Deiner
+                    E-Mail-Adresse im Kundenportal unseres Zahlungsdienstleisters Stripe an, um sie zu verwalten.
                   </Muted>
                   <SecondaryButton
-                    label="Per E-Mail-Link anmelden"
+                    label="Im Kundenportal anmelden"
                     onPress={() => WebBrowser.openBrowserAsync(config.portalLoginUrl as string)}
                   />
                 </>
@@ -174,7 +176,7 @@ export const ManageMonthlyDonation: React.FC = () => {
   const saveAmount = () => {
     if (!amountValid || unchanged) return;
     act(
-      () => updateAmount(amountCents, coverFees),
+      () => updateAmount({ amountCents, coverFees, expectedChargedAmountCents: newCharged }),
       `Gespeichert. Ab der nächsten Abbuchung spendest Du ${formatEuro(newCharged)} im Monat.`,
     );
   };
@@ -190,7 +192,7 @@ export const ManageMonthlyDonation: React.FC = () => {
         text: "Kündigen",
         style: "destructive",
         onPress: () =>
-          act(cancel, "Deine Kündigung ist angekommen. Wir schicken Dir eine Bestätigung per Mail."),
+          act(cancel, "Deine Kündigung ist angekommen."),
       },
     ]);
   };
