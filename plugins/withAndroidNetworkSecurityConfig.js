@@ -58,8 +58,13 @@ module.exports = function withAndroidNetworkSecurityConfig(
   if (certificates.length === 0) {
     throw new Error("withAndroidNetworkSecurityConfig: keine Zertifikate angegeben");
   }
-  if (domains.length === 0) {
+  if (!Array.isArray(domains) || domains.length === 0) {
     throw new Error("withAndroidNetworkSecurityConfig: keine Domains angegeben");
+  }
+  const invalidDomain = domains.find((domain) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain));
+  if (invalidDomain !== undefined) {
+    // Android vergleicht nur reine Hostnamen; Schema, Port oder Wildcard würden nie greifen.
+    throw new Error(`withAndroidNetworkSecurityConfig: ungültige Domain "${invalidDomain}"`);
   }
 
   config = withDangerousMod(config, [
