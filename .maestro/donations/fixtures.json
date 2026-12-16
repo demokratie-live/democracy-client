@@ -1,0 +1,274 @@
+{
+  "config": {
+    "default": {
+      "enabled": true,
+      "monthlyEnabled": true,
+      "publishableKey": "pk_test_snapshot",
+      "merchantDisplayName": "DEMOCRACY Deutschland e.V.",
+      "merchantCountryCode": "DE",
+      "defaultInterval": "monthly",
+      "minAmountCents": 500,
+      "maxAmountCents": 100000,
+      "presets": {
+        "one_time": [
+          1000,
+          2500,
+          5000,
+          10000
+        ],
+        "monthly": [
+          500,
+          1000,
+          1500,
+          2500
+        ]
+      },
+      "fees": {
+        "cardPct": 1.5,
+        "cardFixedCents": 25,
+        "sepaFixedCents": 35,
+        "billingPct": 0.7
+      },
+      "portalLoginUrl": "https://billing.stripe.com/p/login/test_snapshot",
+      "bankTransfer": {
+        "holder": "DEMOCRACY Deutschland e.V.",
+        "iban": "DE83 2605 0001 0056 1290 91",
+        "bic": "NOLADE21GOE"
+      },
+      "legal": {
+        "privacyUrl": "https://democracy-deutschland.de/datenschutz/",
+        "nonprofitProofUrl": "https://www.democracy-deutschland.de/files/download/Gemeinnutzigkeit_DEMOCRACY.pdf",
+        "simplifiedReceiptUrl": "https://www.democracy-deutschland.de/files/download/Vereinfachter_Zuwendungsnachweis.pdf"
+      }
+    },
+    "disabled": {
+      "enabled": false
+    },
+    "down": {
+      "enabled": false
+    },
+    "oneTimeOnly": {
+      "monthlyEnabled": false
+    },
+    "staleFees": {
+      "fees": {
+        "cardPct": 1,
+        "cardFixedCents": 10,
+        "sepaFixedCents": 35,
+        "billingPct": 0.7
+      }
+    },
+    "staleFeesOnce": {
+      "fees": {
+        "cardPct": 1,
+        "cardFixedCents": 10,
+        "sepaFixedCents": 35,
+        "billingPct": 0.7
+      }
+    }
+  },
+  "monthly": {
+    "active": {
+      "status": "active",
+      "cancelAtPeriodEnd": false,
+      "amountCents": 1049,
+      "baseAmountCents": 1000,
+      "coverFees": true,
+      "currentPeriodEnd": "2030-01-15T11:00:00.000Z",
+      "paymentMethod": {
+        "type": "card",
+        "label": "Karte (•••• 4242)"
+      },
+      "firstPaymentPending": false,
+      "lastPaymentError": null
+    },
+    "pending": {
+      "amountCents": 1000,
+      "coverFees": false,
+      "firstPaymentPending": true,
+      "paymentMethod": {
+        "type": "sepa_debit",
+        "label": "SEPA-Lastschrift (•••• 3000)"
+      }
+    },
+    "pastDue": {
+      "status": "past_due",
+      "lastPaymentError": {
+        "message": "Die Karte wurde abgelehnt.",
+        "at": "2030-01-15T11:00:00.000Z"
+      }
+    },
+    "scheduled": {
+      "cancelAtPeriodEnd": true
+    },
+    "ended": {
+      "status": "canceled"
+    }
+  },
+  "errors": {
+    "unavailable": {
+      "error": {
+        "code": "donations_disabled",
+        "message": "Spenden in der App sind gerade nicht möglich."
+      }
+    }
+  },
+  "donationStatus": {
+    "querytime": 0,
+    "status": true,
+    "result": {
+      "donation_date": "08.12.2026 * 11:56 Uhr",
+      "donation_paten": 54,
+      "donation_paten_goal": 2000,
+      "donation_value": 395,
+      "donation_value_goal": 9300,
+      "donation_percentage": 4,
+      "donation_data": [
+        {
+          "id": 6,
+          "order": 10,
+          "type": 0,
+          "value": 0,
+          "max": 0,
+          "text_cost": "",
+          "text_description": "INFRASTRUKTUR",
+          "text_description_subtext": "",
+          "text_date": "",
+          "percentage": 0
+        },
+        {
+          "id": 2,
+          "order": 11,
+          "type": 1,
+          "value": 300,
+          "max": 300,
+          "text_cost": "Live-Betrieb",
+          "text_description": "Serverkosten",
+          "text_description_subtext": "inkl 19% MwSt.",
+          "text_date": "01.01.2024",
+          "percentage": 100
+        },
+        {
+          "id": 3,
+          "order": 12,
+          "type": 1,
+          "value": 95,
+          "max": 300,
+          "text_cost": "Live-Betrieb",
+          "text_description": "SMS-Versandkosten",
+          "text_description_subtext": "4.000 SMS á 7,8 ct (kalkuliert)",
+          "text_date": "01.01.2024",
+          "percentage": 32
+        },
+        {
+          "id": 8,
+          "order": 13,
+          "type": 0,
+          "value": 0,
+          "max": 0,
+          "text_cost": "",
+          "text_description": "",
+          "text_description_subtext": "",
+          "text_date": "",
+          "percentage": 0
+        },
+        {
+          "id": 4,
+          "order": 14,
+          "type": 1,
+          "value": 0,
+          "max": 3000,
+          "text_cost": "Developer",
+          "text_description": "AG-Brutto-Gehaltskosten",
+          "text_description_subtext": "(1.750€ netto)",
+          "text_date": "ab sofort",
+          "percentage": 0
+        },
+        {
+          "id": 9,
+          "order": 15,
+          "type": 1,
+          "value": 0,
+          "max": 650,
+          "text_cost": "Manuel Ruck",
+          "text_description": "AG-Minijob-Kosten",
+          "text_description_subtext": "(520€ netto)",
+          "text_date": "01.07.2024",
+          "percentage": 0
+        },
+        {
+          "id": 5,
+          "order": 20,
+          "type": 0,
+          "value": 0,
+          "max": 0,
+          "text_cost": "",
+          "text_description": "PRODUKTDESIGN & VERWALTUNG",
+          "text_description_subtext": "",
+          "text_date": "",
+          "percentage": 0
+        },
+        {
+          "id": 10,
+          "order": 21,
+          "type": 1,
+          "value": 0,
+          "max": 3000,
+          "text_cost": "Operative Projektleitung",
+          "text_description": "AG-Brutto-Gehaltskosten",
+          "text_description_subtext": "(1.750€ netto)",
+          "text_date": "ab sofort",
+          "percentage": 0
+        },
+        {
+          "id": 7,
+          "order": 22,
+          "type": 1,
+          "value": 0,
+          "max": 650,
+          "text_cost": "Marius Krüger",
+          "text_description": "AG-Minijob-Kosten",
+          "text_description_subtext": "(520€ netto)",
+          "text_date": "01.03.2024",
+          "percentage": 0
+        },
+        {
+          "id": 11,
+          "order": 23,
+          "type": 1,
+          "value": 0,
+          "max": 650,
+          "text_cost": "Administration",
+          "text_description": "AG-Minijob-Kosten",
+          "text_description_subtext": "(520€ netto)",
+          "text_date": "ab sofort",
+          "percentage": 0
+        },
+        {
+          "id": 12,
+          "order": 24,
+          "type": 1,
+          "value": 0,
+          "max": 650,
+          "text_cost": "UX-Design",
+          "text_description": "AG-Minijob-Kosten",
+          "text_description_subtext": "(520€ netto)",
+          "text_date": "ab sofort",
+          "percentage": 0
+        },
+        {
+          "id": 13,
+          "order": 25,
+          "type": 1,
+          "value": 0,
+          "max": 100,
+          "text_cost": "Lohn",
+          "text_description": "Lohnabrechnung",
+          "text_description_subtext": "inkl 19% MwSt.",
+          "text_date": "01.01.2024",
+          "percentage": 0
+        }
+      ]
+    }
+  }
+}

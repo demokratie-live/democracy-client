@@ -42,21 +42,23 @@ const readEntry = async (): Promise<Donor | null> => {
   return { key: entry.password, subscriptionId };
 };
 
+const READ_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 250;
+
 /**
- * Liest den Eintrag; ein Lesefehler wird einmal wiederholt. Bleibt er unlesbar – etwa auf Android nach
- * einer Backup-Wiederherstellung ohne den zugehörigen Keystore-Schlüssel –, wird er zurückgesetzt:
- * Das Gerät verhält sich dann wie ein neues, statt Spenden und Verwaltung dauerhaft zu blockieren.
+ * Liest den Eintrag; Lesefehler werden kurz wiederholt. Bleibt er unlesbar, wirft `loadDonor` – und
+ * löscht nichts: „unlesbar" ist nicht „keine Dauerspende". Würde die App den Eintrag zurücksetzen,
+ * entfiele die Sperre gegen eine zweite Dauerspende, und der Zugang zur ersten wäre weg.
+ * Offen (docs/DONATIONS.md): Android nach Backup-Wiederherstellung ohne Keystore-Schlüssel.
  */
 export const loadDonor = async (): Promise<Donor | null> => {
-  try {
-    return await readEntry();
-  } catch {
+  for (let attempt = 1; ; attempt += 1) {
     try {
       return await readEntry();
     } catch (error) {
-      if (__DEV__) console.warn("[donations] Spender-Schlüssel unlesbar, wird zurückgesetzt", String(error));
-      await Keychain.resetGenericPassword({ service: SERVICE });
-      return null;
+      if (attempt >= READ_ATTEMPTS) throw error;
+      if (__DEV__) console.warn("[donations] Spender-Schlüssel nicht lesbar, neuer Versuch", String(error));
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt));
     }
   }
 };

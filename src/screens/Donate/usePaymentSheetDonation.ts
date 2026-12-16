@@ -57,6 +57,7 @@ export interface DonationInput {
 const isInternalVariant = (Constants.expoConfig?.extra?.appVariant ?? "internal") === "internal";
 // Ohne Merchant ID (lokale Builds) wird Apple Pay nicht angeboten
 const applePayAvailable = Boolean(Constants.expoConfig?.extra?.applePayMerchantId);
+const googlePayAvailable = Constants.expoConfig?.extra?.googlePayEnabled !== false;
 const appVersion = Application.nativeApplicationVersion ?? undefined;
 const platform = Platform.OS === "android" ? "android" : "ios";
 
@@ -64,6 +65,8 @@ const GENERIC_ERROR = "Die Spende konnte nicht abgeschlossen werden. Bitte versu
 const EMAIL_REQUIRED = "Für eine monatliche Spende brauchen wir Deine E-Mail-Adresse.";
 const KEYCHAIN_ERROR =
   "Dein Gerät konnte die Daten Deiner Dauerspende gerade nicht lesen. Bitte versuche es gleich noch einmal.";
+const SAVE_ERROR =
+  "Dein Gerät konnte die Daten Deiner Dauerspende nicht speichern. Es wurde nichts abgebucht. Bitte versuche es noch einmal.";
 const AMOUNT_CHANGED =
   "Der Betrag hat sich geändert (neue Gebührensätze). Bitte schließe das Fenster und prüfe den Betrag erneut.";
 /** Zahlungsarten, die nach der Bestätigung erst Tage später eingehen. */
@@ -141,11 +144,9 @@ export const usePaymentSheetDonation = () => {
               request: monthly ? recurringApplePayRequest(chargedAmountCents, config) : undefined,
             }
           : undefined,
-        googlePay: {
-          merchantCountryCode: config.merchantCountryCode,
-          currencyCode: "EUR",
-          testEnv: isInternalVariant,
-        },
+        googlePay: googlePayAvailable
+          ? { merchantCountryCode: config.merchantCountryCode, currencyCode: "EUR", testEnv: isInternalVariant }
+          : undefined,
         defaultBillingDetails: email ? { email } : undefined,
         // Nur erheben, was die gewählte Zahlungsart zwingend verlangt (z. B. Name + E-Mail bei SEPA)
         billingDetailsCollectionConfiguration: {
@@ -194,11 +195,22 @@ export const usePaymentSheetDonation = () => {
                 });
                 // Ein weiterer Versuch im selben Fenster (z. B. andere Karte) ersetzt diese Dauerspende.
                 donor = { key: donor.key, subscriptionId: response.subscriptionId };
-                // Erst jetzt dauerhaft speichern (siehe API-Vertrag). Scheitert das, bleibt die
-                // Dauerspende über den Login-Link des Kundenportals verwaltbar.
-                await saveDonor(donor).catch((error: unknown) => {
-                  if (__DEV__) console.warn("[donations] saveDonor", String(error));
-                });
+                // Erst jetzt dauerhaft speichern (siehe API-Vertrag). Scheitert das, nicht bezahlen: Ohne
+                // Zugangsdaten gäbe es weder Verwaltung in der App noch die Sperre gegen eine zweite
+                // Dauerspende. Ein neuer Versuch im selben Fenster ersetzt die unbezahlte Dauerspende.
+                const saved = await saveDonor(donor).then(
+                  () => true,
+                  (error: unknown) => {
+                    if (__DEV__) console.warn("[donations] saveDonor", String(error));
+                    return false;
+                  },
+                );
+                if (!saved) {
+                  intentCreationCallback({
+                    error: { code: "Failed", message: SAVE_ERROR, localizedMessage: SAVE_ERROR },
+                  });
+                  return;
+                }
                 clientSecret = response.clientSecret;
                 nextChargeAt = response.currentPeriodEnd ?? null;
                 serverAmount = response.chargedAmountCents;

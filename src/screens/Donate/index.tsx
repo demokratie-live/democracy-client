@@ -114,7 +114,7 @@ export const DonateScreen: React.FC = () => {
 
   return (
     <>
-      <ScrollWrapper keyboardShouldPersistTaps="handled" testID="donate-screen">
+      <ScrollWrapper keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets testID="donate-screen">
         {donationStatus && donationStatus.result && (
           <View>
             <Wrapper>
@@ -142,9 +142,13 @@ export const DonateScreen: React.FC = () => {
         {ongoingMonthly && <MonthlyCard status={ongoingMonthly} />}
         {publishableKey && (
           <StripeDonationProvider publishableKey={publishableKey}>
-            <FormCard>
-              <DonationForm config={config} onCompleted={showThanks} monthlyBlocked={blocksNewMonthly(monthlyStatus)}
-                onConfigStale={reloadConfig} />
+            <FormCard testID="donate-form">
+              <DonationForm
+                config={config}
+                onCompleted={showThanks}
+                monthlyBlocked={blocksNewMonthly(monthlyStatus)}
+                onConfigStale={reloadConfig}
+              />
             </FormCard>
           </StripeDonationProvider>
         )}

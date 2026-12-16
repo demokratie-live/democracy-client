@@ -1,0 +1,10 @@
+appId: de.democracy-deutschland.clientapp.internal
+---
+- openLink: "democracy://DonateThanks?${PARAMS}"
+- runFlow:
+    when: { visible: "Öffnen|Open" }
+    commands: [{ tapOn: "Öffnen|Open" }]
+- extendedWaitUntil: { visible: { id: "donate-thanks-status" }, timeout: 10000 }
+- runFlow: { file: snapshot.yaml, env: { NAME: "${NAME}", ELEMENT: donate-thanks-status } }
+- tapOn: { id: "donate-thanks-done" }
+- extendedWaitUntil: { visible: { id: "donate-screen" }, timeout: 10000 }

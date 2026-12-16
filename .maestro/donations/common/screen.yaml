@@ -1,0 +1,17 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Scrollbereich SCREEN (testID) am Anfang und am Ende der Seite vergleichen (NAME-top, NAME-end).
+# Nur diese beiden Positionen sind pixelgenau wiederholbar. Ohne Statusleiste: deren Schriftfarbe
+# wechselt unter iOS 27 je nach Ablauf.
+---
+- hideKeyboard:
+    optional: true
+- swipe: { start: "50%, 25%", end: "50%, 85%" }
+- swipe: { start: "50%, 25%", end: "50%, 85%" }
+- swipe: { start: "50%, 25%", end: "50%, 85%" }
+- runFlow: { file: settle.yaml, env: { SCREEN: "${SCREEN}" } }
+- runFlow: { file: snapshot.yaml, env: { NAME: "${NAME}-top", ELEMENT: "${SCREEN}" } }
+- swipe: { start: "50%, 80%", end: "50%, 15%" }
+- swipe: { start: "50%, 80%", end: "50%, 15%" }
+- swipe: { start: "50%, 80%", end: "50%, 15%" }
+- runFlow: { file: settle.yaml, env: { SCREEN: "${SCREEN}" } }
+- runFlow: { file: snapshot.yaml, env: { NAME: "${NAME}-end", ELEMENT: "${SCREEN}" } }

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
+import { InputAccessoryView, Keyboard, Platform } from "react-native";
 import styled from "styled-components/native";
 import { formatEuroShort, parseEuroInput } from "../../../lib/formatEuro";
 
@@ -48,6 +49,27 @@ const Suffix = styled.Text`
   color: #777;
 `;
 
+// iOS: Die Zahlentastatur hat keine Eingabetaste. React Native ergänzt sonst eine Leiste mit fest
+// englischem „Done“ – daher eine eigene mit „Fertig“.
+const Toolbar = styled.View`
+  flex-direction: row;
+  justify-content: flex-end;
+  background-color: #f6f6f6;
+  border-top-width: 1px;
+  border-top-color: #d6d6d6;
+`;
+
+const DoneButton = styled.TouchableOpacity`
+  padding-vertical: 10px;
+  padding-horizontal: 18px;
+`;
+
+const DoneText = styled.Text`
+  font-size: 16px;
+  font-weight: 600;
+  color: #4494d3;
+`;
+
 interface Props {
   presets: number[];
   valueCents: number | null;
@@ -57,6 +79,7 @@ interface Props {
 
 export const AmountPicker: React.FC<Props> = ({ presets, valueCents, onChange, disabled }) => {
   const [customText, setCustomText] = useState("");
+  const accessoryId = `donate-amount-${useId()}`;
 
   const choosePreset = (cents: number) => {
     setCustomText("");
@@ -97,12 +120,21 @@ export const AmountPicker: React.FC<Props> = ({ presets, valueCents, onChange, d
           placeholder="Anderer Betrag"
           placeholderTextColor="#9b9b9b"
           keyboardType="decimal-pad"
-          returnKeyType="done"
+          inputAccessoryViewID={Platform.OS === "ios" ? accessoryId : undefined}
           accessibilityLabel="Anderer Betrag in Euro"
           testID="donate-amount-custom"
         />
         <Suffix>€</Suffix>
       </CustomRow>
+      {Platform.OS === "ios" && (
+        <InputAccessoryView nativeID={accessoryId}>
+          <Toolbar>
+            <DoneButton onPress={Keyboard.dismiss} accessibilityRole="button" testID="donate-amount-done">
+              <DoneText>Fertig</DoneText>
+            </DoneButton>
+          </Toolbar>
+        </InputAccessoryView>
+      )}
     </>
   );
 };

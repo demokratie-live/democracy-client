@@ -5,6 +5,8 @@ const APP_VARIANT = process.env.APP_VARIANT;
 const APPLE_PAY_MERCHANT_ID = "merchant.de.democracy-deutschland.clientapp";
 // Lokale Geräte-Builds, solange Merchant ID/Zertifikat fehlen (docs/DONATIONS.md): DISABLE_APPLE_PAY=true
 const APPLE_PAY_ENABLED = process.env.DISABLE_APPLE_PAY !== "true";
+// Bis Google den Production-Zugang freigibt (docs/DONATIONS.md): DISABLE_GOOGLE_PAY=true
+const GOOGLE_PAY_ENABLED = process.env.DISABLE_GOOGLE_PAY !== "true";
 
 const getBundleIdentifier = () => {
   if (APP_VARIANT === "internal") {
@@ -160,7 +162,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "@stripe/stripe-react-native",
       {
         merchantIdentifier: APPLE_PAY_ENABLED ? APPLE_PAY_MERCHANT_ID : [],
-        enableGooglePay: true,
+        enableGooglePay: GOOGLE_PAY_ENABLED,
       },
     ],
   ],
@@ -172,8 +174,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     appVariant: APP_VARIANT || "internal",
     // Leerer String statt null: Expo serialisiert null in `extra` als {}
     applePayMerchantId: APPLE_PAY_ENABLED ? APPLE_PAY_MERCHANT_ID : "",
+    googlePayEnabled: GOOGLE_PAY_ENABLED,
     // Optional: Spenden-API getrennt von GraphQL (lokaler Testserver), sonst `${graphqlUrl}/donations/v1`
     donationsApiUrl: process.env.DONATIONS_API_URL || "",
+    // Optional: Finanzierungsstand von einem Testserver statt von der Website (Maestro-Flows)
+    donationStatusUrl: process.env.DONATION_STATUS_URL || "",
     associatedDomains: getAssociatedDomains(),
     storeReviewUrl: {
       ios: "https://apps.apple.com/de/app/democracy/id1341311162",

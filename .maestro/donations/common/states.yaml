@@ -1,0 +1,17 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Zustand STATE aus fixtures.json anzeigen: Karte auf dem Spenden-Screen und Verwaltung vergleichen.
+# AMOUNT: erwarteter Betrag als Text (der Bildvergleich übersieht einzelne Ziffern auf langen Seiten).
+---
+- runScript: { file: ../scripts/set.js, env: { QUERY: "monthly=${STATE}" } }
+- tapOn: "Zurück"
+- extendedWaitUntil: { visible: { id: "donate-screen" }, timeout: 10000 }
+# Am Seitenanfang ist die Karte vollständig sichtbar und ihre Lage fest
+- swipe: { start: "50%, 25%", end: "50%, 85%" }
+- swipe: { start: "50%, 25%", end: "50%, 85%" }
+- runFlow: { file: settle.yaml, env: { SCREEN: donate-screen } }
+- runFlow: { file: snapshot.yaml, env: { NAME: "card-${STATE}", ELEMENT: donate-monthly-card } }
+- assertVisible: "${AMOUNT} monatlich"
+- runFlow: { file: find.yaml, env: { ID: donate-monthly-manage } }
+- tapOn: { id: donate-monthly-manage }
+- extendedWaitUntil: { visible: { id: "donate-manage-screen" }, timeout: 15000 }
+- runFlow: { file: screen.yaml, env: { NAME: "manage-${STATE}", SCREEN: donate-manage-screen } }

@@ -1,0 +1,54 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Spendenformular
+tags: [snapshots]
+# Formular einmalig/monatlich, Gebühren, Mindest- und Höchstbetrag, E-Mail-Pflicht. Ohne Stripe.
+---
+- runScript: { file: scripts/set.js, env: { QUERY: "reset=1&config=default" } }
+- startRecording: spendenformular
+- launchApp: { clearState: true, clearKeychain: true, permissions: { all: deny } }
+# Einstieg über das Seitenmenü (der Eintrag erscheint mit dem Finanzierungsstand)
+- extendedWaitUntil: { visible: "Bundestag", timeout: 30000 }
+- waitForAnimationToEnd
+- tapOn: { point: "6%, 9%" }
+- extendedWaitUntil: { visible: { id: "sidebar-donate" }, timeout: 20000 }
+- tapOn: { id: "sidebar-donate" }
+- extendedWaitUntil: { visible: { id: "donate-screen" }, timeout: 15000 }
+- assertVisible: "Direkt in der App spenden"
+# Monatlich ist voreingestellt; ohne E-Mail geht es nicht weiter
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: { id: "donate-submit", enabled: false }
+- runFlow: { file: common/screen.yaml, env: { NAME: form-monthly, SCREEN: donate-screen } }
+- runFlow: { file: common/find.yaml, env: { ID: donate-email } }
+- tapOn: { id: "donate-email" }
+- inputText: "pate@example.org"
+- pressKey: enter
+- runFlow: { file: common/find.yaml, env: { ID: donate-amount-1000 } }
+- tapOn: { id: "donate-amount-1000" }
+- runFlow: { file: common/find.yaml, env: { ID: donate-cover-fees } }
+- tapOn: { id: "donate-cover-fees" }
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: { id: "donate-submit", enabled: true }
+- assertVisible: "10,49.€ monatlich spenden"
+- runFlow: { file: common/screen.yaml, env: { NAME: form-monthly-fees, SCREEN: donate-screen } }
+# Einmalig: andere Beträge, E-Mail optional, Gebühr eigener Satz
+- runFlow: { file: common/find.yaml, env: { ID: donate-interval-one_time } }
+- tapOn: { id: "donate-interval-one_time" }
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: "10,41.€ spenden"
+- runFlow: { file: common/find.yaml, env: { ID: donate-cover-fees } }
+- tapOn: { id: "donate-cover-fees" }
+- runFlow: { file: common/find.yaml, env: { ID: donate-amount-custom } }
+- tapOn: { id: "donate-amount-custom" }
+- inputText: "3"
+- assertVisible: { id: "donate-hint-min" }
+- eraseText: 3
+- inputText: "1001"
+- assertVisible: { id: "donate-hint-max" }
+- eraseText: 4
+- inputText: "12,50"
+- tapOn: { id: "donate-amount-done" }
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: "12,50.€ spenden"
+- runFlow: { file: common/screen.yaml, env: { NAME: form-one-time-custom, SCREEN: donate-screen } }
+- stopRecording
+- runScript: scripts/check-privacy.js

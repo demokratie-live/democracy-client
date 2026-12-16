@@ -13,6 +13,7 @@ import {
 import { typePolicies } from "./TypePolicies";
 import { NativeModules } from "react-native";
 import { applicationIdLinkMiddleware } from "./ApplicationId";
+import Constants from "expo-constants";
 
 const cache = new InMemoryCache({
   typePolicies,
@@ -60,8 +61,9 @@ const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
   }
 });
 
+// Finanzierungsstand von der Website; für Tests per DONATION_STATUS_URL umstellbar (app.config.ts)
 const restLink = new RestLink({
-  uri: "https://democracy-deutschland.de/api.php", // ?call=donation_status
+  uri: Constants.expoConfig?.extra?.donationStatusUrl || "https://democracy-deutschland.de/api.php", // ?call=donation_status
 });
 
 // restLink steht VOR den Auth-/Header-Links: Die REST-Abfrage des Spendenstands an die Website darf

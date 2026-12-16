@@ -77,6 +77,7 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
   const [error, setError] = useState<string | null>(null);
 
   const intervalTouched = useRef(false);
+  const amountTouched = useRef(false);
   useAnnounce(error);
 
   const changeInterval = (next: DonationInterval, byUser = true) => {
@@ -86,11 +87,25 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
     setError(null);
   };
 
-  // Läuft schon eine Dauerspende, starten wir mit „einmalig" – solange noch nichts angetippt wurde.
+  const changeAmount = (cents: number | null) => {
+    amountTouched.current = true;
+    setAmountCents(cents);
+  };
+
+  // Läuft schon eine Dauerspende, starten wir mit „einmalig“ – solange der Rhythmus nicht angetippt
+  // wurde. Einen schon gewählten Betrag behalten wir.
   useEffect(() => {
-    if (monthlyBlocked && !intervalTouched.current) changeInterval("one_time", false);
+    if (!monthlyBlocked || intervalTouched.current || interval === "one_time") return;
+    setInterval("one_time");
+    if (!amountTouched.current) setAmountCents(config.presets.one_time[0] ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monthlyBlocked]);
+
+  // Schaltet eine neu geladene Konfiguration Dauerspenden ab, nicht auf „monatlich“ stehen bleiben.
+  useEffect(() => {
+    if (!config.monthlyEnabled && interval === "monthly") changeInterval("one_time", false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.monthlyEnabled]);
   const blocked = monthlyBlocked && interval === "monthly";
 
   const belowMin = amountCents !== null && amountCents < config.minAmountCents;
@@ -106,6 +121,21 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
     : interval === "monthly"
       ? `${formatEuro(charged)} monatlich spenden`
       : `${formatEuro(charged)} spenden`;
+
+  // Für VoiceOver/TalkBack: warum der Button inaktiv ist (die Hinweise darüber werden nicht angesagt).
+  const disabledReason = belowMin
+    ? `Mindestbetrag in der App: ${formatEuroShort(config.minAmountCents)}.`
+    : aboveMax
+      ? `Höchstbetrag in der App: ${formatEuroShort(config.maxAmountCents)}.`
+      : amountCents === null
+        ? "Bitte wähle einen Betrag."
+        : blocked
+          ? "Du hast bereits eine Dauerspende."
+          : !emailValid
+            ? interval === "monthly" && trimmedEmail === ""
+              ? "Für eine Dauerspende brauchen wir Deine E-Mail-Adresse."
+              : "Bitte prüfe die E-Mail-Adresse."
+            : undefined;
 
   const submit = async () => {
     if (!amountValid || !emailValid || busy || blocked) return;
@@ -138,7 +168,7 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
           key={interval}
           presets={config.presets[interval]}
           valueCents={amountCents}
-          onChange={setAmountCents}
+          onChange={changeAmount}
           disabled={busy}
         />
         {belowMin && (
@@ -163,7 +193,7 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
       {blocked && (
         <Hint testID="donate-hint-monthly-exists">
           Du hast bereits eine Dauerspende. Den Betrag ändern oder kündigen kannst Du oben unter „Dauerspende
-          verwalten". Nach einer Kündigung kannst Du hier direkt eine neue einrichten.
+          verwalten“. Nach einer Kündigung kannst Du hier direkt eine neue einrichten.
         </Hint>
       )}
       <DonateButton
@@ -171,6 +201,7 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
         onPress={submit}
         disabled={!amountValid || !emailValid || blocked}
         busy={busy}
+        accessibilityHint={disabledReason}
       />
       <Info>
         Empfänger: {config.merchantDisplayName}, gemeinnützig – Deine Spende ist steuerlich absetzbar. Die Zahlung

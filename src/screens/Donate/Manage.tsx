@@ -122,7 +122,7 @@ export const ManageMonthlyDonation: React.FC = () => {
 
   if (!status) {
     return (
-      <Scroll>
+      <Scroll testID="donate-manage-empty">
         <Center>
           {loading && <ActivityIndicator />}
           {!loading && error && (
@@ -165,10 +165,11 @@ export const ManageMonthlyDonation: React.FC = () => {
   const surcharge = amountValid ? feeSurchargeCents(amountCents, "monthly", config.fees) : 0;
   const unchanged = amountCents === status.baseAmountCents && coverFees === status.coverFees;
 
-  const act = async (request: () => Promise<string | null>, success: string | null) => {
+  const act = async (request: () => Promise<string | null | undefined>, success: string | null) => {
     setNotice(null);
     setActionError(null);
     const failure = await request();
+    if (failure === undefined) return; // ignoriert: die erste Aktion läuft noch und meldet selbst
     if (failure) setActionError(failure);
     else if (success) setNotice(success);
   };
@@ -198,7 +199,7 @@ export const ManageMonthlyDonation: React.FC = () => {
   };
 
   return (
-    <Scroll keyboardShouldPersistTaps="handled" testID="donate-manage-screen">
+    <Scroll keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets testID="donate-manage-screen">
       <Content>
         <Title>Deine Dauerspende</Title>
         <Amount>{`${formatEuro(status.amountCents)} monatlich`}</Amount>

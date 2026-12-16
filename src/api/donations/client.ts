@@ -80,6 +80,8 @@ export async function donationRequest<T>(
   const init: RequestInit = {
     method,
     headers,
+    // Gleicher Host wie die API: keine Cookies (etwa Debug-Tokens) an den Spendendienst.
+    credentials: "omit",
     body: body === undefined ? undefined : JSON.stringify(body),
   };
 

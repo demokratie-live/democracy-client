@@ -1,0 +1,28 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Einmalspende mit Karte
+tags: [stripe]
+# Abgelehnte Karte, dann im selben Zahlungsfenster erfolgreich; danach eine Spende ohne E-Mail.
+---
+- runScript: scripts/stripe-only.js
+- runScript: { file: scripts/set.js, env: { QUERY: "reset=1" } }
+- startRecording: einmalspende-karte
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- runFlow: { file: common/donate.yaml, env: { INTERVAL: one_time, AMOUNT: "1000", EMAIL: "pate@example.org", FEES: "true" } }
+- runFlow: { file: common/card.yaml, env: { NUMBER: "4000000000000002", PAY: "10,41.€ spenden" } }
+- extendedWaitUntil: { visible: ".*Karte wurde abgelehnt.*", timeout: 30000 }
+- takeScreenshot: info/karte-abgelehnt
+- tapOn: "Kartennummer"
+- eraseText: 25
+- inputText: "4242424242424242"
+- hideKeyboard: { optional: true }
+- tapOn: { text: "10,41.€ spenden", below: { text: "CVC" } }
+- runFlow: { file: common/thanks-done.yaml, env: { TEXT: "Deine Spende über 10,41.€ ist erfolgreich bei uns eingegangen.*Die Quittung bekommst Du per Mail." } }
+# Ohne E-Mail: keine Quittung versprochen
+- runFlow: { file: common/donate.yaml, env: { INTERVAL: one_time, AMOUNT: "2500", EMAIL: "", FEES: "false" } }
+- runFlow: { file: common/card.yaml, env: { NUMBER: "4242424242424242", PAY: "25,00.€ spenden" } }
+- extendedWaitUntil: { visible: { id: "donate-thanks-status" }, timeout: 60000 }
+- assertNotVisible: ".*Quittung.*"
+- tapOn: { id: "donate-thanks-done" }
+- extendedWaitUntil: { visible: "Bundestag", timeout: 10000 }
+- stopRecording
+- runScript: scripts/check-privacy.js

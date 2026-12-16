@@ -41,6 +41,9 @@ export const statusLine = (status: MonthlyDonationStatus): { text: string; warni
   if (status.status === "past_due") {
     return { text: "Die letzte Abbuchung ist fehlgeschlagen.", warning: true };
   }
+  if (status.status === "incomplete") {
+    return { text: "Die erste Zahlung ist noch nicht abgeschlossen.", warning: false };
+  }
   if (status.cancelAtPeriodEnd) {
     return { text: date ? `Gekündigt – läuft noch bis zum ${date}.` : "Gekündigt.", warning: false };
   }

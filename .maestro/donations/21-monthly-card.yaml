@@ -1,0 +1,75 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Dauerspende mit Karte verwalten
+tags: [stripe]
+# Einrichten, zweite Dauerspende gesperrt, Betrag ändern, Kundenportal, Zustände (feste Antworten),
+# kündigen, danach wieder neu einrichtbar.
+---
+- runScript: scripts/stripe-only.js
+- runScript: { file: scripts/set.js, env: { QUERY: "reset=1" } }
+- startRecording: dauerspende-karte
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- runFlow: { file: common/donate.yaml, env: { INTERVAL: monthly, AMOUNT: "1000", EMAIL: "pate@example.org", FEES: "true" } }
+- runFlow: { file: common/card.yaml, env: { NUMBER: "4242424242424242", PAY: "10,49.€ monatlich spenden" } }
+- runFlow: { file: common/thanks-done.yaml, env: { TEXT: "Deine monatliche Spende über 10,49.€ ist eingerichtet. Die nächste Abbuchung ist am .*Nach jeder Abbuchung bekommst Du eine Quittung per Mail." } }
+# Karte „Deine Dauerspende“; eine zweite Dauerspende ist gesperrt
+- extendedWaitUntil: { visible: { id: "donate-monthly-card" }, timeout: 15000 }
+- assertVisible: "10,49.€ monatlich"
+- assertVisible: "Nächste Abbuchung am .*"
+- runFlow: { file: common/find.yaml, env: { ID: donate-interval-monthly } }
+- tapOn: { id: donate-interval-monthly }
+- runFlow: { file: common/find.yaml, env: { ID: donate-hint-monthly-exists } }
+- assertVisible: { id: "donate-submit", enabled: false }
+# Verwalten: Zahlungsart und Betrag
+- runFlow: { file: common/find.yaml, env: { ID: donate-monthly-manage } }
+- tapOn: { id: donate-monthly-manage }
+- extendedWaitUntil: { visible: { id: "donate-manage-screen" }, timeout: 15000 }
+- assertVisible: "Karte \\(•••• 4242\\)"
+- runFlow: { file: common/find.yaml, env: { ID: donate-amount-1500 } }
+- tapOn: { id: donate-amount-1500 }
+- runFlow: { file: common/find.yaml, env: { ID: donate-manage-save } }
+- tapOn: { id: donate-manage-save }
+- extendedWaitUntil: { visible: "Gespeichert. Ab der nächsten Abbuchung spendest Du 15,.*€ im Monat.", timeout: 20000 }
+- runFlow: { file: common/find.yaml, env: { ID: donate-manage-status } }
+- assertVisible: "15,.*€ monatlich"
+# Kundenportal im In-App-Browser
+- runFlow: { file: common/find.yaml, env: { ID: donate-manage-portal } }
+- tapOn: { id: donate-manage-portal }
+# Ohne Rückfrage von iOS („… möchte zum Anmelden verwenden“): ephemere Sitzung
+- extendedWaitUntil: { visible: "Monatliche Spende an DEMOCRACY Deutschland e.V.", timeout: 30000 }
+- assertNotVisible: "Fortfahren"
+- assertVisible: "Visa •••• 4242"
+- takeScreenshot: info/kundenportal
+# Rücksprung über die return_url des Portals
+- tapOn: "Zurück zu DEMOCRACY Deutschland e.V."
+- extendedWaitUntil: { visible: { id: "donate-manage-screen" }, timeout: 15000 }
+# Zustände mit festen Antworten (Daten wie in fixtures.json), je Karte und Verwaltung
+- runFlow: { file: common/states.yaml, env: { STATE: active, AMOUNT: "10,49.€" } }
+- runFlow: { file: common/states.yaml, env: { STATE: pending, AMOUNT: "10,00.€" } }
+- runFlow: { file: common/states.yaml, env: { STATE: pastDue, AMOUNT: "10,49.€" } }
+- runFlow: { file: common/states.yaml, env: { STATE: scheduled, AMOUNT: "10,49.€" } }
+- runScript: { file: scripts/set.js, env: { QUERY: "monthly=ended" } }
+- tapOn: "Zurück"
+- assertNotVisible: { id: "donate-monthly-card" }
+- runFlow: { file: common/find.yaml, env: { ID: donate-interval-monthly } }
+- runScript: { file: scripts/set.js, env: { QUERY: "monthly=live" } }
+# Kündigen: erst abbrechen, dann bestätigen
+- openLink: "democracy://DonateManage"
+- extendedWaitUntil: { visible: { id: "donate-manage-screen" }, timeout: 15000 }
+- runFlow: { file: common/find.yaml, env: { ID: donate-manage-cancel } }
+- tapOn: { id: donate-manage-cancel }
+- assertVisible: "Dauerspende kündigen?"
+- tapOn: "Abbrechen"
+- tapOn: { id: donate-manage-cancel }
+- tapOn: "Kündigen"
+- extendedWaitUntil: { visible: "Deine Kündigung ist angekommen.", timeout: 20000 }
+- assertVisible: "Gekündigt – läuft noch bis zum .*"
+- assertNotVisible: { id: "donate-manage-cancel" }
+# Nach der Kündigung ist eine neue Dauerspende möglich
+- tapOn: "Zurück"
+- extendedWaitUntil: { visible: { id: "donate-monthly-card" }, timeout: 15000 }
+- assertVisible: "Gekündigt – läuft noch bis zum .*"
+- runFlow: { file: common/find.yaml, env: { ID: donate-interval-monthly } }
+- tapOn: { id: donate-interval-monthly }
+- assertNotVisible: { id: "donate-hint-monthly-exists" }
+- stopRecording
+- runScript: scripts/check-privacy.js

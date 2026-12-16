@@ -1,0 +1,46 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Dauerspende per SEPA-Lastschrift
+tags: [stripe]
+# Erste Lastschrift läuft noch („wird eingezogen“), danach wieder kündigen.
+---
+- runScript: scripts/stripe-only.js
+- runScript: { file: scripts/set.js, env: { QUERY: "reset=1" } }
+- startRecording: dauerspende-sepa
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- runFlow: { file: common/donate.yaml, env: { INTERVAL: monthly, AMOUNT: "500", EMAIL: "pate@example.org", FEES: "false" } }
+- extendedWaitUntil: { visible: { id: "sepa_debit" }, timeout: 30000 }
+- tapOn: { id: "sepa_debit" }
+# Mit der Eingabetaste von Feld zu Feld: Tipps auf die unteren Felder landen neben der Tastatur
+- tapOn: "^Vollständiger Name$"
+- inputText: "Pat Pate"
+- pressKey: enter
+- pressKey: enter
+- inputText: "DE89370400440532013000"
+- assertVisible: "DE89 ?3704 ?0044 ?0532 ?0130 ?00"
+- tapOn: "^Adresszeile 1$"
+- inputText: "Teststraße 1"
+- pressKey: enter
+- pressKey: enter
+- inputText: "10115"
+- pressKey: enter
+- inputText: "Berlin"
+# Eingabetaste im letzten Feld schließt die Tastatur (hideKeyboard greift im Zahlungsfenster nicht)
+- pressKey: enter
+- waitForAnimationToEnd
+- assertNotVisible: ".*IBAN ist ungültig.*"
+- assertVisible: "Teststraße 1"
+- assertVisible: "Berlin"
+- scrollUntilVisible: { element: { text: "5,00.€ monatlich spenden", below: { text: "Ort" } } }
+- tapOn: { text: "5,00.€ monatlich spenden", below: { text: "Ort" } }
+- runFlow: { file: common/thanks-done.yaml, env: { TEXT: "Deine monatliche Spende über 5,00.€ wird per Lastschrift eingezogen.*" } }
+- extendedWaitUntil: { visible: { id: "donate-monthly-card" }, timeout: 15000 }
+- assertVisible: "(Deine erste Spende wird gerade eingezogen.|Nächste Abbuchung am .*)"
+- tapOn: { id: donate-monthly-manage }
+- extendedWaitUntil: { visible: { id: "donate-manage-screen" }, timeout: 15000 }
+- assertVisible: "SEPA-Lastschrift \\(•••• 3000\\)"
+- runFlow: { file: common/find.yaml, env: { ID: donate-manage-cancel } }
+- tapOn: { id: donate-manage-cancel }
+- tapOn: "Kündigen"
+- extendedWaitUntil: { visible: "Deine Kündigung ist angekommen.", timeout: 20000 }
+- stopRecording
+- runScript: scripts/check-privacy.js

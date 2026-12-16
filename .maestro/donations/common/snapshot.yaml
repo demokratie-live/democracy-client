@@ -1,0 +1,21 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Vergleicht den Bildschirm (ELEMENT leer) oder nur das Element mit dieser testID mit der Vorlage snapshots/NAME.png.
+# Mit UPDATE=true entsteht die Vorlage neu. Schwelle: fast pixelgenau, sonst rutschen Textänderungen durch.
+---
+- waitForAnimationToEnd
+- runFlow:
+    when: { true: "${UPDATE == 'true' && ELEMENT == ''}" }
+    commands:
+      - takeScreenshot: snapshot/${NAME}
+- runFlow:
+    when: { true: "${UPDATE == 'true' && ELEMENT != ''}" }
+    commands:
+      - takeScreenshot: { path: "snapshot/${NAME}", cropOn: { id: "${ELEMENT}" } }
+- runFlow:
+    when: { true: "${UPDATE != 'true' && ELEMENT == ''}" }
+    commands:
+      - assertScreenshot: { path: "../snapshots/${NAME}.png", thresholdPercentage: 100 }
+- runFlow:
+    when: { true: "${UPDATE != 'true' && ELEMENT != ''}" }
+    commands:
+      - assertScreenshot: { path: "../snapshots/${NAME}.png", cropOn: { id: "${ELEMENT}" }, thresholdPercentage: 100 }

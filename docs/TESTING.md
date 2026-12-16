@@ -32,7 +32,8 @@ Run specific test flows:
 pnpm test:e2e:smoke      # Run smoke tests
 pnpm test:e2e:verification   # Run verification flow tests
 pnpm test:e2e:rating   # Run rating flow tests
-pnpm test:e2e:donate   # Run in-app donation flow tests (needs DONATIONS_ENABLED=true, Stripe test mode)
+pnpm test:e2e:donations          # In-app donations: screens and screenshot comparison, no Stripe needed
+pnpm test:e2e:donations:stripe   # In-app donations: real payments in Stripe test mode
 ```
 
 ### Test Flows
@@ -40,7 +41,7 @@ pnpm test:e2e:donate   # Run in-app donation flow tests (needs DONATIONS_ENABLED
 - `smoke.yaml`: Basic app launch and navigation tests
 - `verification.yaml`: Tests the phone verification flow
 - `rating.yaml`: Opens the drawer and exercises the in-app rating entry point
-- `donate.yaml`: Opens the donation screen, checks the minimum-amount hint and the bank details, and opens the Stripe payment sheet for a one-time donation
+- `.maestro/donations/`: In-app donations with videos and screenshot comparison (see `.maestro/README.md`)
 
 ### Test Structure
 

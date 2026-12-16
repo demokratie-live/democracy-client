@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { loadDonor, type Donor } from "../../lib/donorKey";
@@ -51,10 +51,18 @@ interface Options {
 }
 
 export const useMonthlyDonation = ({ onConfigStale }: Options = {}) => {
-  const [state, setState] = useState<State>({ loading: true, status: null, error: null });
+  const [state, setStateRaw] = useState<State>({ loading: true, status: null, error: null });
   const [busy, setBusy] = useState<Action | null>(null);
+  // Jede Aktion und jedes Neuladen bekommt eine Nummer; nur das jüngste Ergebnis wird angezeigt. Sonst
+  // könnte ein Neuladen, das vor dem Kündigen begann, danach wieder „aktiv“ anzeigen.
+  const generation = useRef(0);
+  const busyRef = useRef(false);
 
   const refresh = useCallback(async () => {
+    const mine = ++generation.current;
+    const setState = (next: State | ((previous: State) => State)) => {
+      if (generation.current === mine) setStateRaw(next);
+    };
     let donor: Donor | null;
     try {
       donor = await loadDonor();
@@ -84,14 +92,23 @@ export const useMonthlyDonation = ({ onConfigStale }: Options = {}) => {
     }, [refresh]),
   );
 
-  /** Führt eine Aktion aus; Rückgabe: Fehlermeldung oder null bei Erfolg. */
-  const run = async (action: Action, request: (donor: Donor) => Promise<MonthlyDonationStatus>) => {
-    const donor = await loadDonor().catch(() => null);
-    if (!donor?.subscriptionId) return KEYCHAIN_ERROR;
+  /**
+   * Führt eine Aktion aus. Rückgabe: Fehlermeldung, null bei Erfolg, undefined wenn ignoriert (es läuft
+   * schon eine Aktion, z. B. nach doppeltem Tippen).
+   */
+  const run = async (
+    action: Action,
+    request: (donor: Donor) => Promise<MonthlyDonationStatus>,
+  ): Promise<string | null | undefined> => {
+    if (busyRef.current) return undefined;
+    busyRef.current = true;
     setBusy(action);
+    const mine = ++generation.current;
     try {
+      const donor = await loadDonor().catch(() => null);
+      if (!donor?.subscriptionId) return KEYCHAIN_ERROR;
       const status = await request(donor);
-      setState({ loading: false, status, error: null });
+      if (generation.current === mine) setStateRaw({ loading: false, status, error: null });
       return null;
     } catch (error) {
       if (error instanceof DonationApiError && error.code === "amount_changed") {
@@ -100,6 +117,7 @@ export const useMonthlyDonation = ({ onConfigStale }: Options = {}) => {
       }
       return messageOf(error);
     } finally {
+      busyRef.current = false;
       setBusy(null);
     }
   };
@@ -128,7 +146,9 @@ export const useMonthlyDonation = ({ onConfigStale }: Options = {}) => {
         donor,
         schema: PortalSessionSchema,
       });
-      await WebBrowser.openAuthSessionAsync(url, PORTAL_RETURN_URL);
+      // Ephemer: keine Cookies mit Safari teilen. Dann fragt iOS auch nicht „… möchte zum Anmelden
+      // billing.stripe.com verwenden“ – der Portal-Link meldet sich selbst an.
+      await WebBrowser.openAuthSessionAsync(url, PORTAL_RETURN_URL, { preferEphemeralSession: true });
       return donationRequest("/monthly", { donor, schema: MonthlyDonationStatusSchema });
     });
 
