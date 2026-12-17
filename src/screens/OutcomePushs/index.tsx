@@ -103,6 +103,10 @@ export const OutcomePushs: React.FC = () => {
         Weitere Benachrichtigungen, etwa zur Sitzungswoche, kannst Du jederzeit
         in den Einstellungen ein- und ausschalten.
       </Subtitle>
+      <Subtitle testID="outcome-push-privacy">
+        Benachrichtigungen laufen über Apple bzw. Google. Sie sehen dabei, zu
+        welchem Vorgang eine Benachrichtigung gehört.
+      </Subtitle>
       <ActivateButton
         variant="primary"
         onPress={pressActivate}

@@ -4,6 +4,9 @@ name: Nach der ersten Abstimmung fragen, nicht jetzt
 - runFlow: verified-start.yaml
 - runFlow: { file: vote.yaml, env: { PROC: push-test-1 } }
 - extendedWaitUntil: { visible: "Ergebnisse erhalten", timeout: 20000 }
+# Hinweis, was Apple bzw. Google sehen (Datenschutzerklärung Ziffer 13)
+- assertVisible: { id: "outcome-push-privacy" }
+- assertVisible: { id: "outcome-push-skip" }
 - takeScreenshot: 4-prompt
 - tapOn: { id: "outcome-push-skip" }
 - extendedWaitUntil: { notVisible: "Ergebnisse erhalten", timeout: 20000 }
