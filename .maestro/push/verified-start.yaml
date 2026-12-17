@@ -1,0 +1,10 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Frisch installiert, Nummer als verifiziert markiert (Abstimmen setzt das voraus)
+---
+- launchApp: { clearState: true, clearKeychain: true, permissions: { notifications: unset } }
+- extendedWaitUntil: { visible: "Bundestag", timeout: 30000 }
+- runScript: { file: scripts/verify.js }
+# Neu starten, damit die App „verifiziert“ lädt
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "Bundestag", timeout: 30000 }

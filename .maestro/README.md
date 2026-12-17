@@ -31,6 +31,7 @@ pnpm test:e2e:verification   # Run verification flow tests
 - `smoke.yaml`: Basic app launch and navigation tests
 - `verification.yaml`: Tests the phone verification flow
 - `vote.yaml`: Tests the core voting functionality
+- `push/`: Push opt-in against a local API (see `push/README.md`)
 
 ## Configuration
 

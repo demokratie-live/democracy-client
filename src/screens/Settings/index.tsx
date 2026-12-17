@@ -1,16 +1,9 @@
-import React, {
-  useContext,
-  ReactNode,
-  useCallback,
-  useState,
-  useEffect,
-} from "react";
-import { SectionList, Switch, Button, Alert, Platform } from "react-native";
+import React, { useContext, ReactNode, useCallback, useState } from "react";
+import { SectionList, Switch, Alert, Linking } from "react-native";
 
 // GraphQL
 import { ListItem } from "./components/ListItem";
 import { useNavigation } from "@react-navigation/core";
-import { getBundleId } from "react-native-device-info";
 import styled, { useTheme } from "styled-components/native";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
 import { CompositeNavigationProp } from "@react-navigation/native";
@@ -19,10 +12,11 @@ import { RootStackParamList } from "../../app/_layout";
 import { useRecoilValue } from "recoil";
 import { constituencyState } from "../../api/state/constituency";
 import { initialState } from "../../api/state/initialState";
-import { NotificationsContext } from "../../api/state/notificationPermission";
+import {
+  NotificationsContext,
+  PUSH_KINDS,
+} from "../../api/state/notificationPermission";
 import { Segment } from "../../components/Segment/index";
-import { linking } from "../../lib/linking";
-import * as Notifications from "expo-notifications";
 import { useDevModeStore } from "../../api/state/dev";
 import { TouchableOpacity } from "react-native-gesture-handler";
 import { SidebarParamList } from "../../app/(sidebar)/_layout";
@@ -73,20 +67,15 @@ export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<ScreenNavigationProp>();
   const constituency = useRecoilValue(constituencyState);
   const { isVerified } = useRecoilValue(initialState);
-  const { notificationSettings, update: updateNotificationSettings } =
-    useContext(NotificationsContext);
+  const {
+    notificationSettings,
+    active,
+    update: updateNotificationSettings,
+    enable,
+    disable,
+  } = useContext(NotificationsContext);
   const { colors } = useTheme();
-
-  const [authorized, setAuthorized] = useState(false);
-  const [alreadyDenied, setAlreadyDenied] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const { status, canAskAgain } = await Notifications.getPermissionsAsync();
-      setAuthorized(status === "granted");
-      setAlreadyDenied(status !== "granted" && !canAskAgain);
-    })();
-  }, []);
+  const [switching, setSwitching] = useState(false);
 
   const navigateTo = useCallback(
     (screen: string) => () => {
@@ -105,7 +94,7 @@ export const SettingsScreen: React.FC = () => {
           break;
       }
     },
-    [navigation]
+    [navigation],
   );
 
   // set right header button
@@ -117,33 +106,42 @@ export const SettingsScreen: React.FC = () => {
     });
   }, [colors.text.colored, navigateTo, navigation, toggleDevMode, devMode]);
 
-  const handleActivate = async () => {
-    if (!alreadyDenied || Platform.OS === "android") {
-      const { status } = await Notifications.requestPermissionsAsync();
-      setAuthorized(status === "granted");
-      if (status !== "granted") {
-        setAlreadyDenied(true);
-      } else {
-        // Handle successful permission request if needed
-      }
-    } else {
-      Alert.alert(
-        "Benachrichtigungen",
-        "Bitte Mitteilungen in den Einstellungen aktivieren.",
-        [
-          {
-            text: "Aktivieren",
-            onPress: linking(`app-settings://notification/${getBundleId()}`),
-          },
-          {
-            text: "Später",
-            style: "cancel",
-          },
-        ],
-        {
-          cancelable: true,
+  /** Hauptschalter: Einschalten fragt das System und startet mit den Ergebnissen, wenn noch nichts gewählt ist. */
+  const switchPush = async (on: boolean) => {
+    setSwitching(true);
+    try {
+      if (!on) {
+        if ((await disable()) === "failed") {
+          Alert.alert(
+            "Das hat nicht geklappt",
+            "Benachrichtigungen bleiben eingeschaltet. Bitte versuche es mit Internetverbindung noch einmal.",
+          );
         }
-      );
+        return;
+      }
+      // Ohne eingeschaltete Art kämen keine Pushes: dann mit den Ergebnissen beginnen
+      const anyKind = PUSH_KINDS.some((kind) => notificationSettings[kind]);
+      const result = await enable(anyKind ? {} : { outcomePushs: true });
+      if (result === "blocked") {
+        Alert.alert(
+          "Benachrichtigungen sind aus",
+          "Erlaube DEMOCRACY in den Einstellungen Deines Geräts, Mitteilungen zu senden.",
+          [
+            { text: "Später", style: "cancel" },
+            {
+              text: "Einstellungen öffnen",
+              onPress: () => Linking.openSettings(),
+            },
+          ],
+        );
+      } else if (result === "failed") {
+        Alert.alert(
+          "Das hat nicht geklappt",
+          "Bitte versuche es später noch einmal.",
+        );
+      }
+    } finally {
+      setSwitching(false);
     }
   };
 
@@ -157,8 +155,8 @@ export const SettingsScreen: React.FC = () => {
             isVerified === true
               ? "Verifiziert"
               : isVerified === false
-              ? "Verifizieren"
-              : "…",
+                ? "Verifizieren"
+                : "…",
           arrow: isVerified === false,
           onPress:
             isVerified === false ? navigateTo("verificate") : () => undefined,
@@ -182,21 +180,20 @@ export const SettingsScreen: React.FC = () => {
   listData[0].data.push({
     title: "Benachrichtigungen",
     onPress: navigateTo("notifications-settings"),
-    component: authorized ? (
+    component: (
       <Switch
-        value={!!notificationSettings.enabled}
-        onValueChange={(value) => {
-          updateNotificationSettings({
-            enabled: value,
-          });
-        }}
+        testID="pushSwitch"
+        value={active}
+        disabled={switching}
+        onValueChange={switchPush}
       />
-    ) : (
-      <Button title="Aktivieren" onPress={handleActivate} />
     ),
+    description: active
+      ? undefined
+      : "Zum Beispiel, sobald der Bundestag über Deine Abstimmungen entschieden hat. Benachrichtigungen laufen über Apple bzw. Google.",
   });
 
-  if (authorized && notificationSettings.enabled) {
+  if (active) {
     listData.push(
       {
         title: "Individuelle Benachrichtungen",
@@ -241,11 +238,11 @@ export const SettingsScreen: React.FC = () => {
               "Werde Sonntags vor einer Sitzungswoche über die kommenden Abstimmungen informiert.",
           },
         ],
-      }
+      },
     );
   }
 
-  if (isVerified && notificationSettings.enabled) {
+  if (isVerified && active) {
     const tmp = listData.find(({ title }) => title === "Sitzungswoche");
     if (tmp) {
       tmp.data.push({

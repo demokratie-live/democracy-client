@@ -1,25 +1,16 @@
-import React, { FC, useContext } from "react";
+import React, { FC } from "react";
 import { useNavigation } from "@react-navigation/core";
 import styled from "styled-components/native";
 
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { getVersion } from "react-native-device-info";
-// import { NotificationsContext } from '../../../context/NotificationPermission';
 import { getSlides } from "./utils/getSlides";
-// import { PushInstructions } from './PushInstructions';
 import { RootStackParamList } from "../../app/_layout";
 import { useRecoilValue } from "recoil";
 import { initialState } from "../../api/state/initialState";
 import { Pager } from "./components/Pager";
 import { Slide, slidesData } from "./components";
-import { PushInstructions } from "./PushInstructions";
-import { NotificationsContext } from "../../api/state/notificationPermission";
-import { useNotificationPermission } from "./useNotificationPermission";
 import { router } from "expo-router";
-
-/**
- * TODO: Reenable NotificationContext
- */
 
 const SafeAreaView = styled.SafeAreaView`
   flex: 1;
@@ -30,8 +21,6 @@ export const IntroductionScreen: FC = () => {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { isVerified, setLastStartWithVersion } = useRecoilValue(initialState);
-  const { notificationSettings } = useContext(NotificationsContext);
-  const authorized = useNotificationPermission();
   let {
     lastStartWithVersion,
     done,
@@ -65,13 +54,7 @@ export const IntroductionScreen: FC = () => {
     />
   ));
 
-  if (
-    !notificationSettings.outcomePushs ||
-    !notificationSettings.enabled ||
-    !authorized
-  ) {
-    slideScreens.push(<PushInstructions key="push-instructions" />);
-  }
+  // Nach Benachrichtigungen fragt die App erst nach der ersten Abstimmung (OutcomePushs).
 
   return (
     <SafeAreaView testID="Introduction">

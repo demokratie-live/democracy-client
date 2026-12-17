@@ -1,0 +1,9 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Push ausschalten
+---
+- runFlow: open-settings.yaml
+- assertVisible: { id: "pushSwitch", checked: true }
+- tapOn: { id: "pushSwitch" }
+- extendedWaitUntil: { notVisible: { id: "outcomePushsSwitch" }, timeout: 15000 }
+- assertVisible: { id: "pushSwitch", checked: false }
+- takeScreenshot: 3-off

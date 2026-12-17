@@ -38,10 +38,10 @@ const DetailsContainer = styled.View`
   border-color: rgba(68, 148, 211, 0.1);
 `;
 
-type RouteProps = RouteProp<RootStackParamList, "NotificationInstruction">;
+type RouteProps = RouteProp<RootStackParamList, "Procedure">;
 type NavigationProps = NativeStackNavigationProp<
   RootStackParamList,
-  "NotificationInstruction"
+  "Procedure"
 >;
 
 type Props = {

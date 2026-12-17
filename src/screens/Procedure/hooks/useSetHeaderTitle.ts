@@ -3,12 +3,12 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../../app/_layout";
 import { RouteProp } from "@react-navigation/core";
 
-type RouteProps = RouteProp<RootStackParamList, "NotificationInstruction">;
+type RouteProps = RouteProp<RootStackParamList, "Procedure">;
 
 type UseSetHeaderTitleProps = {
   navigation: NativeStackNavigationProp<
     RootStackParamList,
-    "NotificationInstruction"
+    "Procedure"
   >;
   route: RouteProps;
   data:

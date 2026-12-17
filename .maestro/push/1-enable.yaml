@@ -1,0 +1,14 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Push in den Einstellungen einschalten
+---
+- launchApp: { clearState: true, clearKeychain: true, permissions: { notifications: unset } }
+- extendedWaitUntil: { visible: "Bundestag", timeout: 30000 }
+- runFlow: open-settings.yaml
+- assertNotVisible: { id: "outcomePushsSwitch" }
+- takeScreenshot: 1-off
+- tapOn: { id: "pushSwitch" }
+- runFlow: allow.yaml
+- extendedWaitUntil: { visible: { id: "outcomePushsSwitch" }, timeout: 15000 }
+- assertVisible: { id: "outcomePushsSwitch", checked: true }
+- assertVisible: { id: "pushSwitch", checked: true }
+- takeScreenshot: 1-on

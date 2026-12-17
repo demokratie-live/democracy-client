@@ -1,0 +1,7 @@
+appId: de.democracy-deutschland.clientapp.internal
+---
+- openLink: "democracy://Settings"
+- runFlow:
+    when: { visible: "Öffnen" }
+    commands: [{ tapOn: "Öffnen" }]
+- extendedWaitUntil: { visible: { id: "pushSwitch" }, timeout: 20000 }

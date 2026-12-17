@@ -154,6 +154,7 @@ export type Mutation = {
   addToken: TokenResult;
   finishSearch: SearchTerm;
   increaseActivity?: Maybe<ActivityIndex>;
+  removeToken: TokenResult;
   requestCode: CodeResult;
   requestVerification: VerificationResult;
   signUp?: Maybe<Auth>;
@@ -563,12 +564,18 @@ export type AddTokenMutationVariables = Exact<{
 
 export type AddTokenMutation = { __typename?: 'Mutation', addToken: { __typename?: 'TokenResult', succeeded?: boolean | null } };
 
+export type RemoveTokenMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type RemoveTokenMutation = { __typename?: 'Mutation', removeToken: { __typename?: 'TokenResult', succeeded?: boolean | null } };
+
 export type UpdateNotificationSettingsMutationVariables = Exact<{
   enabled?: InputMaybe<Scalars['Boolean']>;
   conferenceWeekPushs?: InputMaybe<Scalars['Boolean']>;
   voteConferenceWeekPushs?: InputMaybe<Scalars['Boolean']>;
   voteTOP100Pushs?: InputMaybe<Scalars['Boolean']>;
   outcomePushs?: InputMaybe<Scalars['Boolean']>;
+  outcomePushsEnableOld?: InputMaybe<Scalars['Boolean']>;
 }>;
 
 
@@ -930,14 +937,47 @@ export function useAddTokenMutation(baseOptions?: Apollo.MutationHookOptions<Add
 export type AddTokenMutationHookResult = ReturnType<typeof useAddTokenMutation>;
 export type AddTokenMutationResult = Apollo.MutationResult<AddTokenMutation>;
 export type AddTokenMutationOptions = Apollo.BaseMutationOptions<AddTokenMutation, AddTokenMutationVariables>;
+export const RemoveTokenDocument = gql`
+    mutation RemoveToken {
+  removeToken {
+    succeeded
+  }
+}
+    `;
+export type RemoveTokenMutationFn = Apollo.MutationFunction<RemoveTokenMutation, RemoveTokenMutationVariables>;
+
+/**
+ * __useRemoveTokenMutation__
+ *
+ * To run a mutation, you first call `useRemoveTokenMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRemoveTokenMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [removeTokenMutation, { data, loading, error }] = useRemoveTokenMutation({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useRemoveTokenMutation(baseOptions?: Apollo.MutationHookOptions<RemoveTokenMutation, RemoveTokenMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<RemoveTokenMutation, RemoveTokenMutationVariables>(RemoveTokenDocument, options);
+      }
+export type RemoveTokenMutationHookResult = ReturnType<typeof useRemoveTokenMutation>;
+export type RemoveTokenMutationResult = Apollo.MutationResult<RemoveTokenMutation>;
+export type RemoveTokenMutationOptions = Apollo.BaseMutationOptions<RemoveTokenMutation, RemoveTokenMutationVariables>;
 export const UpdateNotificationSettingsDocument = gql`
-    mutation UpdateNotificationSettings($enabled: Boolean, $conferenceWeekPushs: Boolean, $voteConferenceWeekPushs: Boolean, $voteTOP100Pushs: Boolean, $outcomePushs: Boolean) {
+    mutation UpdateNotificationSettings($enabled: Boolean, $conferenceWeekPushs: Boolean, $voteConferenceWeekPushs: Boolean, $voteTOP100Pushs: Boolean, $outcomePushs: Boolean, $outcomePushsEnableOld: Boolean) {
   updateNotificationSettings(
     enabled: $enabled
     conferenceWeekPushs: $conferenceWeekPushs
     voteConferenceWeekPushs: $voteConferenceWeekPushs
     voteTOP100Pushs: $voteTOP100Pushs
     outcomePushs: $outcomePushs
+    outcomePushsEnableOld: $outcomePushsEnableOld
   ) {
     enabled
     conferenceWeekPushs
@@ -967,6 +1007,7 @@ export type UpdateNotificationSettingsMutationFn = Apollo.MutationFunction<Updat
  *      voteConferenceWeekPushs: // value for 'voteConferenceWeekPushs'
  *      voteTOP100Pushs: // value for 'voteTOP100Pushs'
  *      outcomePushs: // value for 'outcomePushs'
+ *      outcomePushsEnableOld: // value for 'outcomePushsEnableOld'
  *   },
  * });
  */
@@ -2182,11 +2223,12 @@ export type DocumentFieldPolicy = {
 	type?: FieldPolicy<any> | FieldReadFunction<any>,
 	url?: FieldPolicy<any> | FieldReadFunction<any>
 };
-export type MutationKeySpecifier = ('addToken' | 'finishSearch' | 'increaseActivity' | 'requestCode' | 'requestVerification' | 'signUp' | 'toggleNotification' | 'updateNotificationSettings' | 'vote' | MutationKeySpecifier)[];
+export type MutationKeySpecifier = ('addToken' | 'finishSearch' | 'increaseActivity' | 'removeToken' | 'requestCode' | 'requestVerification' | 'signUp' | 'toggleNotification' | 'updateNotificationSettings' | 'vote' | MutationKeySpecifier)[];
 export type MutationFieldPolicy = {
 	addToken?: FieldPolicy<any> | FieldReadFunction<any>,
 	finishSearch?: FieldPolicy<any> | FieldReadFunction<any>,
 	increaseActivity?: FieldPolicy<any> | FieldReadFunction<any>,
+	removeToken?: FieldPolicy<any> | FieldReadFunction<any>,
 	requestCode?: FieldPolicy<any> | FieldReadFunction<any>,
 	requestVerification?: FieldPolicy<any> | FieldReadFunction<any>,
 	signUp?: FieldPolicy<any> | FieldReadFunction<any>,

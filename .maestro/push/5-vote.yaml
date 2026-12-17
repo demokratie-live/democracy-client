@@ -1,0 +1,16 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Nach der ersten Abstimmung fragen, einschalten
+---
+- runFlow: verified-start.yaml
+- runFlow: { file: vote.yaml, env: { PROC: push-test-1 } }
+- extendedWaitUntil: { visible: "Ergebnisse erhalten", timeout: 20000 }
+- assertVisible: "Offizielles Ergebnis zur Abstimmung"
+- assertVisible: "Push-Testvorgang zum Öffnen"
+- takeScreenshot: 5-prompt
+- tapOn: { id: "outcome-push-activate" }
+- runFlow: allow.yaml
+- extendedWaitUntil: { notVisible: "Ergebnisse erhalten", timeout: 20000 }
+- runFlow: open-settings.yaml
+- assertVisible: { id: "pushSwitch", checked: true }
+- assertVisible: { id: "outcomePushsSwitch", checked: true }
+- takeScreenshot: 5-settings
