@@ -1,0 +1,5 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Systemdialog „… möchte Dir Mitteilungen senden“
+---
+- extendedWaitUntil: { visible: "Erlauben", timeout: 10000 }
+- tapOn: "Erlauben"

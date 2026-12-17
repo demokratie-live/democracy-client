@@ -1,0 +1,10 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Antippen öffnet den Vorgang
+---
+- pressKey: home
+- runScript: { file: scripts/push.js }
+- extendedWaitUntil: { visible: "Offizielles Ergebnis zur Abstimmung", timeout: 15000 }
+- takeScreenshot: 2-banner
+- tapOn: "Offizielles Ergebnis zur Abstimmung"
+- extendedWaitUntil: { visible: "Push-Testvorgang zum Öffnen", timeout: 20000 }
+- takeScreenshot: 2-procedure

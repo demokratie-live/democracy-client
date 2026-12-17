@@ -18,7 +18,7 @@ export const defaultNotificationData = {
       'Challenge? Werde auch in der sitzungsfreien Zeit täglich über eine populäre Abstimmung informiert, bei der Du noch nicht mitgemacht hast.',
   },
   outcomePushs: {
-    title: 'Offizielles Ergebnis zu Deiner Abstimmung',
+    title: 'Offizielles Ergebnis zur Abstimmung',
     text: 'Sozialstaat stärken - Hartz IV sofort auf 582 Euro erhöhen',
     description:
       'Werde nach Deiner Abstimmung standardmäßig über das offizielle Ergebnis des Bundestages informiert, sobald dieses vorliegt.',

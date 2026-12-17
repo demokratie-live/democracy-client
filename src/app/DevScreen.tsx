@@ -1,26 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { useEffect } from "react";
+import React from "react";
 import { Alert, Button } from "react-native";
 import VotesLocal from "../lib/VotesLocal";
-import styled from "styled-components/native";
-import * as Notifications from "expo-notifications";
-
-const Text = styled.Text`
-  color: ${({ theme }) => theme.colors.text.primary};
-`;
 
 const DevScreen: React.FC = () => {
-  const [token, setToken] = React.useState<string | null>(null);
-  const [apnToken, setApnToken] = React.useState<string | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      const { data } = await Notifications.getExpoPushTokenAsync();
-      setToken(data);
-      const apnToken = await Notifications.getDevicePushTokenAsync();
-      setApnToken(apnToken.data);
-    })();
-  }, []);
+  // Kein Push-Token hier: Diese Seite ist per Link erreichbar, und ein Token gibt es nur nach
+  // Einwilligung (src/lib/push.ts). Das Expo-Token schickte das Gerät außerdem an Expos Server.
 
   return (
     <>
@@ -84,10 +69,6 @@ const DevScreen: React.FC = () => {
           ]);
         }}
       />
-      <Text>Token:</Text>
-      <Text selectable>{token}</Text>
-      <Text>APN Token:</Text>
-      <Text selectable>{apnToken}</Text>
     </>
   );
 };

@@ -1,0 +1,20 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Nach der ersten Abstimmung fragen, nicht jetzt
+---
+- runFlow: verified-start.yaml
+- runFlow: { file: vote.yaml, env: { PROC: push-test-1 } }
+- extendedWaitUntil: { visible: "Ergebnisse erhalten", timeout: 20000 }
+# Hinweis, was Apple bzw. Google sehen (Datenschutzerklärung Ziffer 13)
+- assertVisible: { id: "outcome-push-privacy" }
+- assertVisible: { id: "outcome-push-skip" }
+- takeScreenshot: 4-prompt
+- tapOn: { id: "outcome-push-skip" }
+- extendedWaitUntil: { notVisible: "Ergebnisse erhalten", timeout: 20000 }
+# Die Frage kommt nur einmal, auch nicht nach der nächsten Abstimmung
+- runFlow: { file: vote.yaml, env: { PROC: push-test-2 } }
+- extendedWaitUntil: { visible: "Zweiter Push-Testvorgang", timeout: 20000 }
+- assertNotVisible: "Ergebnisse erhalten"
+- takeScreenshot: 4-second-vote
+- runFlow: open-settings.yaml
+- assertVisible: { id: "pushSwitch", checked: false }
+- takeScreenshot: 4-settings

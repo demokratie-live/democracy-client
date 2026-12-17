@@ -1,0 +1,9 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Neu installiert, Server kennt das Gerät noch
+---
+# App-Daten weg, Schlüsselbund (Gerätekennung) bleibt, Mitteilungen noch nicht erlaubt
+- launchApp: { clearState: true, clearKeychain: false, permissions: { notifications: unset } }
+- extendedWaitUntil: { visible: "Bundestag", timeout: 30000 }
+- runFlow: open-settings.yaml
+- assertVisible: { id: "pushSwitch", checked: false }
+- takeScreenshot: 6-settings

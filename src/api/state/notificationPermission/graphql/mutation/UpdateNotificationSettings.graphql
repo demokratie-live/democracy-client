@@ -4,6 +4,7 @@ mutation UpdateNotificationSettings(
   $voteConferenceWeekPushs: Boolean
   $voteTOP100Pushs: Boolean
   $outcomePushs: Boolean
+  $outcomePushsEnableOld: Boolean
 ) {
   updateNotificationSettings(
     enabled: $enabled
@@ -11,6 +12,7 @@ mutation UpdateNotificationSettings(
     voteConferenceWeekPushs: $voteConferenceWeekPushs
     voteTOP100Pushs: $voteTOP100Pushs
     outcomePushs: $outcomePushs
+    outcomePushsEnableOld: $outcomePushsEnableOld
   ) {
     enabled
     conferenceWeekPushs

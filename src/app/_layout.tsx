@@ -9,6 +9,7 @@ import { Stack } from "expo-router";
 import { lightTheme } from "@democracy-deutschland/ui";
 import { VerificationProvider } from "../api/state/Verification";
 import { NotificationsProvider } from "../api/state/notificationPermission";
+import { usePushResponses } from "../api/state/notificationPermission/usePushResponses";
 import { VoteStackParamList } from "./(vote)/_layout";
 
 export type RootStackParamList = {
@@ -23,11 +24,15 @@ export type RootStackParamList = {
   Procedure: { procedureId: string; title: string };
   "DeputyProfile/[id]": { id: string };
   Pdf: { url: string; title: string };
-  PushInstructions: undefined;
-  NotificationInstruction: { title?: string; procedureId?: string };
   Donate?: { done: () => void };
   Deputies: { editMode: boolean };
   legislaturPeriod: { number: number };
+};
+
+/** Muss unterhalb der Navigation hängen, damit sie beim Antippen bereit ist. */
+const PushResponses = () => {
+  usePushResponses();
+  return null;
 };
 
 export default function Layout() {
@@ -88,19 +93,12 @@ export default function Layout() {
                   />
                   <Stack.Screen name="Pdf" options={{ title: "PDF" }} />
                   <Stack.Screen
-                    name="PushInstructions"
-                    options={{ title: "Push Benachrichtigungen" }}
-                  />
-                  <Stack.Screen
-                    name="NotificationInstruction"
-                    options={{ title: "Push Benachrichtigungen" }}
-                  />
-                  <Stack.Screen
                     name="legislaturPeriod"
                     options={{ title: "Legislaturperiode" }}
                   />
                   <Stack.Screen name="index" options={{ title: "DEMOCRACY" }} />
                 </Stack>
+                <PushResponses />
               </GestureHandlerRootView>
             </NotificationsProvider>
           </ApolloProvider>

@@ -1,0 +1,13 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Vorgang ${PROC} öffnen und zustimmen (Stimme auf den Haken ziehen)
+---
+- openLink: "democracy://procedure/${PROC}"
+- runFlow:
+    when: { visible: "Öffnen" }
+    commands: [{ tapOn: "Öffnen" }]
+- scrollUntilVisible: { element: "Zustimmen", timeout: 20000 }
+# Der runde Knopf über „Zustimmen“
+- tapOn: { point: "15%,64%" }
+- extendedWaitUntil: { visible: "Deine Stimme ist verbindlich und kann nicht zurückgenommen werden", timeout: 15000 }
+- waitForAnimationToEnd
+- swipe: { start: "15%,93%", end: "90%,93%", duration: 2000 }

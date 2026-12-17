@@ -29,7 +29,6 @@ import { useRecoilValue } from "recoil";
 import { useLocalVotesStore } from "../../../api/state/localVotesStore";
 import { constituencyState } from "../../../api/state/constituency";
 import { searchTermState } from "../../../api/state/search";
-import { useNotificationPermission } from "../../Introduction/useNotificationPermission";
 import { VoteStackParamList } from "../../../app/(vote)/_layout";
 import { useNavigation } from "expo-router";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -86,15 +85,14 @@ interface Props {
 }
 
 const BalloutBox: React.FC<Props> = ({ selection, procedureId, title }) => {
-  const { notificationSettings, outcomePushsDenied } =
+  const { notificationSettings, active, promptAnswered } =
     useContext(NotificationsContext);
-  const pushAuthorized = useNotificationPermission();
   const setLocalVote = useLocalVotesStore((s) => s.setLocalVote);
   const term = useRecoilValue(searchTermState);
   const constituency = useRecoilValue(constituencyState);
   const constituencies = useMemo(
     () => (constituency ? [constituency] : []),
-    [constituency]
+    [constituency],
   );
   const navigation = useNavigation<NavigationProps>();
   let searchRefetchQuery: PureQueryOptions[] = [];
@@ -170,7 +168,7 @@ const BalloutBox: React.FC<Props> = ({ selection, procedureId, title }) => {
           if (isDraggable) {
             Animated.event([null, { dx: pan.x }], { useNativeDriver: false })(
               e,
-              gestureState
+              gestureState,
             );
           }
         },
@@ -201,11 +199,10 @@ const BalloutBox: React.FC<Props> = ({ selection, procedureId, title }) => {
                     constituency,
                     selection,
                   });
+                  // Nach der ersten Abstimmung einmal fragen, ob die App über das Ergebnis informieren soll
                   if (
-                    (!notificationSettings.outcomePushs ||
-                      !notificationSettings.enabled ||
-                      !pushAuthorized) &&
-                    !outcomePushsDenied
+                    !(active && notificationSettings.outcomePushs) &&
+                    !promptAnswered
                   ) {
                     navigation.replace("OutcomePush", {
                       procedureId: procedureId,
@@ -243,14 +240,13 @@ const BalloutBox: React.FC<Props> = ({ selection, procedureId, title }) => {
       setLocalVote,
       procedureId,
       notificationSettings.outcomePushs,
-      notificationSettings.enabled,
-      pushAuthorized,
-      outcomePushsDenied,
+      active,
+      promptAnswered,
       navigation,
       title,
       refetchProcedure,
       previewAnimation,
-    ]
+    ],
   );
 
   useEffect(() => {

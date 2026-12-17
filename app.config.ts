@@ -143,6 +143,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         enableBackgroundRemoteNotifications: true,
       },
     ],
+    // Android: Firebase Messaging meldet das Gerät erst nach dem Einschalten von Push bei Google an
+    "./plugins/withFirebaseMessagingOptIn",
   ],
   experiments: {
     typedRoutes: true,
