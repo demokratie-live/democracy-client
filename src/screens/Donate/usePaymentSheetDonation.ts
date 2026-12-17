@@ -117,9 +117,11 @@ export const usePaymentSheetDonation = () => {
       // Dauerspende und sperrt eine zweite aktive (409). Ist der Schlüsselbund nicht lesbar, abbrechen –
       // neue Zugangsdaten würden die Sperre umgehen und die alten überschreiben.
       let donor: Donor | null = null;
+      let stored: Donor | null = null;
       if (monthly) {
         try {
-          donor = (await loadDonor()) ?? createDonor();
+          stored = await loadDonor();
+          donor = stored ?? createDonor();
         } catch {
           return { status: "failed", message: KEYCHAIN_ERROR };
         }
@@ -206,6 +208,9 @@ export const usePaymentSheetDonation = () => {
                   },
                 );
                 if (!saved) {
+                  // iOS löscht den alten Eintrag vor dem Schreiben: wenigstens den bisherigen Stand
+                  // zurückschreiben, damit Schlüssel und Verwaltung erhalten bleiben.
+                  if (stored) await saveDonor(stored).catch(() => undefined);
                   intentCreationCallback({
                     error: { code: "Failed", message: SAVE_ERROR, localizedMessage: SAVE_ERROR },
                   });

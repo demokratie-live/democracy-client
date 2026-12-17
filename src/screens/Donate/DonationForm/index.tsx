@@ -78,6 +78,9 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
 
   const intervalTouched = useRef(false);
   const amountTouched = useRef(false);
+  // Doppeltes Tippen vor dem nächsten Rendern: `busy` ist dann noch false. Ein zweites `donate()` würde
+  // den Zahlungs-Handler des ersten ersetzen, der dann nie erfährt, ob per Lastschrift bezahlt wurde.
+  const submitting = useRef(false);
   useAnnounce(error);
 
   const changeInterval = (next: DonationInterval, byUser = true) => {
@@ -97,6 +100,7 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
   useEffect(() => {
     if (!monthlyBlocked || intervalTouched.current || interval === "one_time") return;
     setInterval("one_time");
+    setError(null);
     if (!amountTouched.current) setAmountCents(config.presets.one_time[0] ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monthlyBlocked]);
@@ -138,7 +142,8 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
             : undefined;
 
   const submit = async () => {
-    if (!amountValid || !emailValid || busy || blocked) return;
+    if (!amountValid || !emailValid || submitting.current || blocked) return;
+    submitting.current = true;
     setBusy(true);
     setError(null);
     const outcome = await donate({
@@ -151,6 +156,8 @@ export const DonationForm: React.FC<Props> = ({ config, onCompleted, monthlyBloc
       // Wurde der Screen während der Vorbereitung verlassen, öffnet sich kein Zahlungsfenster mehr.
       isActive: () => navigation.isFocused(),
       onConfigStale,
+    }).finally(() => {
+      submitting.current = false;
     });
     setBusy(false);
     if (outcome.status === "failed") setError(outcome.message);

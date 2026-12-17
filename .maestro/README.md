@@ -76,11 +76,16 @@ Schlüsselbund, und die Dauerspende meldet „konnte die Daten nicht lesen“. `
 Finanzierungsstand (`fixtures.json`) und für `/donations/v1` entweder feste Antworten oder leitet an
 einen echten Spendendienst weiter (`DONATIONS_UPSTREAM`). Die Flows schalten Szenarien über
 `/__test/set` um, z. B. Kill-Switch, Dienst nicht erreichbar, nur Einzelspenden, veraltete Gebühren
-oder feste Zustände einer Dauerspende (aktiv, Lastschrift läuft, fehlgeschlagen, gekündigt, beendet).
-Am Ende prüft jeder Flow über `/__test/check`, dass die App an den Spendendienst keine Konto- oder
-Gerätedaten schickt: nur erlaubte Header, keine fremde `Authorization`. Als Köder setzen GraphQL und
+oder feste Zustände einer Dauerspende (aktiv, Lastschrift läuft, fehlgeschlagen, gekündigt, beendet,
+unbezahlt) und ein zurückgehaltenes `GET /monthly` (`holdMonthly`, freigegeben mit `release`; langsames Netz).
+Am Ende prüft jeder Flow über `/__test/check`, dass die App an den Spendendienst und an den
+Finanzierungsstand keine Konto- oder Gerätedaten schickt: nur erlaubte Header, Spender-Schlüssel und
+Abo-Nummer nur an `/monthly`, keine fremde `Authorization`. Als Köder setzen GraphQL und
 Finanzierungsstand auf demselben Host ein Cookie; kommt es beim Spendendienst an, schlägt der Flow fehl
-(geprüft: ohne `credentials: "omit"` scheitert `13-manage-empty.yaml`). `run.sh` bricht ab, wenn Port
+(geprüft: ohne `credentials: "omit"` scheitert `13-manage-empty.yaml`). Der Flow schlägt auch fehl, wenn
+GraphQL nicht über den Testserver lief oder vor der ersten Spenden-Anfrage kein Köder ausgeliefert
+wurde: Dann hätte die Prüfung nichts bewiesen. Zurück an GraphQL kommt der Köder in den Flows nicht,
+weil die App GraphQL nur beim Start parallel abfragt. `run.sh` bricht ab, wenn Port
 4010 schon belegt ist.
 
 ### Flows

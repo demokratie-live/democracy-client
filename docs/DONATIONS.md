@@ -53,7 +53,7 @@ Spalte „Maestro“: Flow in `.maestro/donations/`, der das Szenario automatisc
 | V2 | 10 € einmalig per Karte | Danke-Screen „erfolgreich“, mit E-Mail Hinweis auf die Quittung | 20 |
 | V3 | Apple Pay / Google Pay | Wallet erscheint als erste Option, sonst wie V2 | – |
 | V4 | 3-D Secure | Bankbestätigung in der App, danach „erfolgreich“ | – |
-| V5 | Abgelehnte Karte, dann im selben Fenster erneut | Fehlermeldung, zweiter Versuch klappt, genau eine Zahlung | 20 |
+| V5 | Abgelehnte Karte, dann im selben Fenster erneut | Fehlermeldung, zweiter Versuch klappt, genau eine Zahlung je Bestätigung | 20 (zählt `POST /one-time`) |
 | V6 | SEPA | Danke-Screen „wird eingezogen“ | 22 |
 | V7 | SEPA schlägt fehl | Dauerspende zeigt „Die letzte Abbuchung ist fehlgeschlagen“ | 21 (feste Antwort) |
 | V8 | Zahlungsfenster öffnen und schließen | keine Zahlung angelegt, Betrag bleibt gewählt | – |
@@ -70,9 +70,11 @@ Spalte „Maestro“: Flow in `.maestro/donations/`, der das Szenario automatisc
 | V19 | Datenschutz | keine Auth-/Geräte-Header an den Dienst, keine `/donations`-Zeilen im Ingress-Log, keine IPs/E-Mails in Logs | alle (Header), Rest im Cluster |
 | V20 | Export im Stripe-Dashboard | Brutto, Gebühr, Netto je Zahlung | – |
 | V21 | Monatlich: Karte abgelehnt, dann SEPA im selben Fenster | genau eine aktive Dauerspende | – |
-| V22 | Monatlich per SEPA, vor Zahlungseingang erneut „monatlich“ | „Deine erste Spende wird gerade eingezogen“, keine zweite Dauerspende | 21 (feste Antwort), 22 |
+| V22 | Monatlich per SEPA, vor Zahlungseingang erneut „monatlich“ | „Deine erste Spende wird gerade eingezogen“, keine zweite Dauerspende | 21 (feste Antwort, Button gesperrt), 22 (Anzeige) |
 | V23 | Gebühren ändern sich, während das Formular offen ist | Server lehnt ab, bevor abgebucht wird, App lädt neue Gebühren | 23 |
 | V24 | Nur Einzelspenden (`DONATION_MONTHLY_ENABLED=false`) | kein Umschalter „Monatlich“ | 11 |
+| V25 | Langsames Netz: Betrag gewählt, bevor die bestehende Dauerspende geladen ist | Formular wechselt auf „einmalig“, der Betrag steht im Eingabefeld und im Button | 21 |
+| V26 | Unbezahlter Versuch (`incomplete`) | keine Karte auf dem Spenden-Screen, Hinweis in der Verwaltung, neuer Versuch möglich | 21 (feste Antwort) |
 
 ## Stand und offene Punkte vor dem Release
 

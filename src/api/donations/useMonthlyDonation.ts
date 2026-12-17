@@ -67,8 +67,9 @@ export const useMonthlyDonation = ({ onConfigStale }: Options = {}) => {
     try {
       donor = await loadDonor();
     } catch {
-      // Lesefehler ≠ „keine Dauerspende": sonst entfiele die Sperre gegen eine zweite.
-      setState({ loading: false, status: null, error: KEYCHAIN_ERROR });
+      // Lesefehler ≠ „keine Dauerspende": Den zuletzt geladenen Stand behalten, sonst entfiele die
+      // Sperre gegen eine zweite.
+      setState((previous) => ({ ...previous, loading: false, error: KEYCHAIN_ERROR }));
       return;
     }
     if (!donor?.subscriptionId) {

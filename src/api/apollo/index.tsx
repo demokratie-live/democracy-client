@@ -62,8 +62,10 @@ const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
 });
 
 // Finanzierungsstand von der Website; für Tests per DONATION_STATUS_URL umstellbar (app.config.ts)
+// Ohne Cookies: Sonst ginge ein Cookie, das die Website setzt, bei jedem Abruf wieder mit.
 const restLink = new RestLink({
   uri: Constants.expoConfig?.extra?.donationStatusUrl || "https://democracy-deutschland.de/api.php", // ?call=donation_status
+  credentials: "omit",
 });
 
 // restLink steht VOR den Auth-/Header-Links: Die REST-Abfrage des Spendenstands an die Website darf

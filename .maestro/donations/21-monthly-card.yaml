@@ -18,6 +18,13 @@ tags: [stripe]
 - runFlow: { file: common/find.yaml, env: { ID: donate-interval-monthly } }
 - tapOn: { id: donate-interval-monthly }
 - runFlow: { file: common/find.yaml, env: { ID: donate-hint-monthly-exists } }
+# Mit gültiger E-Mail ist nur noch die Sperre der Grund, dass der Button inaktiv ist
+- runFlow: { file: common/find.yaml, env: { ID: donate-email } }
+- tapOn: { id: donate-email }
+- eraseText: 40
+- inputText: "pate@example.org"
+- pressKey: enter
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
 - assertVisible: { id: "donate-submit", enabled: false }
 # Verwalten: Zahlungsart und Betrag
 - runFlow: { file: common/find.yaml, env: { ID: donate-monthly-manage } }
@@ -45,13 +52,45 @@ tags: [stripe]
 # Zustände mit festen Antworten (Daten wie in fixtures.json), je Karte und Verwaltung
 - runFlow: { file: common/states.yaml, env: { STATE: active, AMOUNT: "10,49.€" } }
 - runFlow: { file: common/states.yaml, env: { STATE: pending, AMOUNT: "10,00.€" } }
+# Solange die erste Lastschrift läuft, keine zweite Dauerspende (Formular steht noch auf „monatlich“)
+- tapOn: "Zurück"
+- extendedWaitUntil: { visible: { id: "donate-screen" }, timeout: 10000 }
+- runFlow: { file: common/find.yaml, env: { ID: donate-hint-monthly-exists } }
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: { id: "donate-submit", enabled: false }
+- runFlow: { file: common/find.yaml, env: { ID: donate-monthly-manage } }
+- tapOn: { id: donate-monthly-manage }
+- extendedWaitUntil: { visible: { id: "donate-manage-screen" }, timeout: 15000 }
 - runFlow: { file: common/states.yaml, env: { STATE: pastDue, AMOUNT: "10,49.€" } }
 - runFlow: { file: common/states.yaml, env: { STATE: scheduled, AMOUNT: "10,49.€" } }
 - runScript: { file: scripts/set.js, env: { QUERY: "monthly=ended" } }
 - tapOn: "Zurück"
 - assertNotVisible: { id: "donate-monthly-card" }
 - runFlow: { file: common/find.yaml, env: { ID: donate-interval-monthly } }
+# Unbezahlter Versuch: keine Karte auf dem Spenden-Screen, Hinweis in der Verwaltung
+- runScript: { file: scripts/set.js, env: { QUERY: "monthly=incomplete" } }
+- openLink: "democracy://DonateManage"
+- extendedWaitUntil: { visible: { id: "donate-manage-screen" }, timeout: 15000 }
+- assertVisible: "Die erste Zahlung ist noch nicht abgeschlossen."
+- runFlow: { file: common/screen.yaml, env: { NAME: manage-incomplete, SCREEN: donate-manage-screen } }
+- tapOn: "Zurück"
 - runScript: { file: scripts/set.js, env: { QUERY: "monthly=live" } }
+# Betrag angetippt, bevor der Stand der Dauerspende da ist (langsames Netz): Das Formular wechselt auf
+# „einmalig“ und zeigt den behaltenen Betrag im Eingabefeld, statt ihn nur im Button zu nennen.
+# Der Testserver hält GET /monthly bis nach dem Antippen zurück (höchstens 18 s, die App wartet 20 s).
+- runScript: { file: scripts/set.js, env: { QUERY: "holdMonthly=18000" } }
+- runFlow: { file: common/open.yaml }
+- scrollUntilVisible: { element: { id: "donate-amount-1500" }, timeout: 10000 }
+- tapOn: { id: donate-amount-1500 }
+- runScript: { file: scripts/set.js, env: { QUERY: "release=1" } }
+# Die Karte erscheint oben und verschiebt das Formular, danach erst zum Eingabefeld
+- runFlow: { file: common/find.yaml, env: { ID: donate-monthly-card } }
+- runFlow: { file: common/find.yaml, env: { ID: donate-amount-custom } }
+- assertVisible: { id: "donate-interval-one_time", selected: true }
+- assertVisible: { id: "donate-amount-custom", text: "15" }
+- assertNotVisible: { id: "donate-amount-1000", selected: true }
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: "15,00.€ spenden"
 # Kündigen: erst abbrechen, dann bestätigen
 - openLink: "democracy://DonateManage"
 - extendedWaitUntil: { visible: { id: "donate-manage-screen" }, timeout: 15000 }
@@ -66,10 +105,18 @@ tags: [stripe]
 - assertNotVisible: { id: "donate-manage-cancel" }
 # Nach der Kündigung ist eine neue Dauerspende möglich
 - tapOn: "Zurück"
-- extendedWaitUntil: { visible: { id: "donate-monthly-card" }, timeout: 15000 }
+- extendedWaitUntil: { visible: { id: "donate-screen" }, timeout: 15000 }
+- runFlow: { file: common/find.yaml, env: { ID: donate-monthly-card } }
 - assertVisible: "Gekündigt – läuft noch bis zum .*"
 - runFlow: { file: common/find.yaml, env: { ID: donate-interval-monthly } }
 - tapOn: { id: donate-interval-monthly }
+- runFlow: { file: common/find.yaml, env: { ID: donate-email } }
+- tapOn: { id: donate-email }
+- eraseText: 40
+- inputText: "pate@example.org"
+- pressKey: enter
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: { id: "donate-submit", enabled: true }
 - assertNotVisible: { id: "donate-hint-monthly-exists" }
 - stopRecording
 - runScript: scripts/check-privacy.js

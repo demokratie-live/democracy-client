@@ -103,6 +103,10 @@
     },
     "ended": {
       "status": "canceled"
+    },
+    "incomplete": {
+      "status": "incomplete",
+      "firstPaymentPending": false
     }
   },
   "errors": {

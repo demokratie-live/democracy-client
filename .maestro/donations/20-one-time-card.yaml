@@ -25,4 +25,5 @@ tags: [stripe]
 - tapOn: { id: "donate-thanks-done" }
 - extendedWaitUntil: { visible: "Bundestag", timeout: 10000 }
 - stopRecording
-- runScript: scripts/check-privacy.js
+# Je Bestätigung genau eine Zahlung: abgelehnt, zweiter Versuch, zweite Spende
+- runScript: { file: scripts/check-privacy.js, env: { COUNT: "POST /one-time=3" } }

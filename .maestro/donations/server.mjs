@@ -5,24 +5,39 @@
 //  - /api.php: fester Finanzierungsstand statt der Website (DONATION_STATUS_URL), damit Bilder gleich bleiben.
 //  - /donations/v1: feste Antworten (für Snapshots) oder Weiterleitung an einen echten Spendendienst
 //    (DONATIONS_UPSTREAM, Stripe-Testmodus).
-//  - /__test/set?config=…&monthly=…: Szenario umschalten, aufgerufen von den Flows.
-//  - /__test/check: prüft, dass Spenden-Anfragen keine Konto- oder Gerätedaten enthalten.
+//  - /__test/set?config=…&monthly=…: Szenario umschalten, aufgerufen von den Flows. holdMonthly=<ms>:
+//    GET /monthly antwortet erst nach release=1, spätestens nach <ms> (unter dem App-Timeout von 20 s).
+//  - /__test/check: prüft, dass Spenden- und Finanzierungsstand-Anfragen keine Konto- oder Gerätedaten
+//    enthalten, und meldet, ob der Köder-Cookie vor der ersten Spenden-Anfrage ausgeliefert wurde (sonst
+//    prüft der Cookie-Test nichts).
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 
 const PORT = Number(process.env.PORT ?? 4010);
 const UPSTREAM = process.env.DONATIONS_UPSTREAM?.replace(/\/+$/, "") || null;
 const fixtures = JSON.parse(readFileSync(new URL("./fixtures.json", import.meta.url), "utf8"));
-const ALLOWED_HEADERS = new Set([
-  "accept", "accept-encoding", "accept-language", "authorization", "cache-control", "connection", "content-length",
-  "content-type", "donation-subscription", "host", "idempotency-key", "pragma", "user-agent",
-]);
+const PLAIN_HEADERS = [
+  "accept", "accept-encoding", "accept-language", "cache-control", "connection", "content-length", "content-type",
+  "host", "pragma", "user-agent",
+];
+// Spender-Schlüssel und Abo-Nummer nur für /monthly, Idempotency-Key nur für Spenden-Anfragen.
+const ALLOWED_HEADERS = {
+  monthly: new Set([...PLAIN_HEADERS, "authorization", "donation-subscription", "idempotency-key"]),
+  donations: new Set([...PLAIN_HEADERS, "idempotency-key"]),
+  status: new Set(PLAIN_HEADERS),
+};
 
-const initial = () => ({ config: UPSTREAM ? "live" : "default", monthly: "live" });
+const initial = () => ({ config: UPSTREAM ? "live" : "default", monthly: "live", holdMonthly: 0 });
+/** Zurückgehaltene Antworten auf GET /monthly (holdMonthly), freigegeben mit release=1. */
+let held = [];
 let scenario = initial();
 let problems = [];
 let donationRequests = 0;
 let donationPaths = [];
+let statusRequests = 0;
+let graphqlRequests = 0;
+let baitServed = false;
+let baitBeforeDonation = false;
 
 const send = (res, status, body, extraHeaders = {}) => {
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...extraHeaders });
@@ -38,14 +53,12 @@ const readBody = async (req) => {
 };
 
 /** Trennung von Spenden und Konto: nur diese Header, und der Spender-Schlüssel nie ohne sein Schema. */
-const checkPrivacy = (req) => {
-  donationRequests += 1;
-  donationPaths.push(`${req.method} ${new URL(req.url, "http://localhost").pathname}`);
+const checkPrivacy = (req, kind) => {
   for (const name of Object.keys(req.headers)) {
-    if (!ALLOWED_HEADERS.has(name)) problems.push(`${req.method} ${req.url}: unerwarteter Header ${name}`);
+    if (!ALLOWED_HEADERS[kind].has(name)) problems.push(`${req.method} ${req.url}: unerwarteter Header ${name}`);
   }
   const { authorization } = req.headers;
-  if (authorization && !authorization.startsWith("DonorKey ")) {
+  if (authorization && !/^DonorKey [A-Za-z0-9_-]{43}$/.test(authorization)) {
     problems.push(`${req.method} ${req.url}: fremde Authorization`);
   }
 };
@@ -72,6 +85,15 @@ const handle = async (req, res) => {
       problems = [];
       donationRequests = 0;
       donationPaths = [];
+      statusRequests = 0;
+      graphqlRequests = 0;
+      baitServed = false;
+      baitBeforeDonation = false;
+    }
+    if (next.holdMonthly) scenario.holdMonthly = Number(next.holdMonthly);
+    if (next.release) {
+      scenario.holdMonthly = 0;
+      for (const release of held.splice(0)) release();
     }
     for (const key of ["config", "monthly"]) {
       if (!next[key]) continue;
@@ -81,12 +103,23 @@ const handle = async (req, res) => {
     return send(res, 200, scenario);
   }
   if (url.pathname === "/__test/check") {
-    return send(res, 200, { problems, donationRequests, donationPaths, upstream: Boolean(UPSTREAM) });
+    return send(res, 200, {
+      problems,
+      donationRequests,
+      donationPaths,
+      statusRequests,
+      graphqlRequests,
+      baitBeforeDonation,
+      upstream: Boolean(UPSTREAM),
+    });
   }
 
   if (url.pathname.startsWith("/donations/v1")) {
-    checkPrivacy(req);
     const path = url.pathname.slice("/donations/v1".length);
+    donationRequests += 1;
+    donationPaths.push(`${req.method} ${path}`);
+    if (baitServed) baitBeforeDonation = true;
+    checkPrivacy(req, path.startsWith("/monthly") ? "monthly" : "donations");
     console.log(`${new Date().toISOString()} ${req.method} ${path} [config=${scenario.config} monthly=${scenario.monthly}]`);
     if (path === "/config" && scenario.config !== "live") {
       if (scenario.config === "down") return send(res, 503, fixtures.errors.unavailable);
@@ -99,14 +132,31 @@ const handle = async (req, res) => {
       if (scenario.config.endsWith("Once")) scenario.config = UPSTREAM ? "live" : "default";
       return send(res, 200, { ...config, publishableKey: config.enabled ? base.publishableKey : null });
     }
+    // Langsames Netz: der Stand der Dauerspende kommt erst nach der Konfiguration
+    if (path === "/monthly" && req.method === "GET" && scenario.holdMonthly) {
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, scenario.holdMonthly);
+        held.push(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    }
     if (path === "/monthly" && req.method === "GET" && scenario.monthly !== "live") {
       return send(res, 200, { ...fixtures.monthly.active, ...fixtures.monthly[scenario.monthly] });
     }
     return proxy(req, res, body);
   }
-  // Finanzierungsstand (sonst von der Website, siehe DONATION_STATUS_URL)
-  if (url.pathname === "/api.php") return send(res, 200, fixtures.donationStatus, BAIT_COOKIE);
+  // Finanzierungsstand (sonst von der Website, siehe DONATION_STATUS_URL): ohne Konto- und Gerätedaten
+  if (url.pathname === "/api.php") {
+    statusRequests += 1;
+    checkPrivacy(req, "status");
+    baitServed = true;
+    return send(res, 200, fixtures.donationStatus, BAIT_COOKIE);
+  }
   // GraphQL der App
+  graphqlRequests += 1;
+  baitServed = true;
   return send(res, 200, { data: null }, BAIT_COOKIE);
 };
 

@@ -77,8 +77,15 @@ interface Props {
   disabled?: boolean;
 }
 
+/** Cent als Eingabe, wie man sie tippt: „15“ oder „7,30“. */
+const inputText = (cents: number) => (cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace(".", ","));
+
 export const AmountPicker: React.FC<Props> = ({ presets, valueCents, onChange, disabled }) => {
-  const [customText, setCustomText] = useState("");
+  // Ein übernommener Betrag, der kein Vorschlag ist (z. B. 15 € beim Wechsel auf „einmalig“), steht im
+  // Eingabefeld: Der Button darf keinen Betrag nennen, den das Formular nicht zeigt.
+  const [customText, setCustomText] = useState(() =>
+    valueCents !== null && !presets.includes(valueCents) ? inputText(valueCents) : "",
+  );
   const accessoryId = `donate-amount-${useId()}`;
 
   const choosePreset = (cents: number) => {
