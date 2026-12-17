@@ -1,0 +1,10 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Danke-Screen abwarten (TEXT: erwarteter Satz, Regex). „FERTIG“ führt zur Startseite; dann wieder
+# zum Spenden-Screen.
+---
+- extendedWaitUntil: { visible: { id: "donate-thanks-status" }, timeout: 60000 }
+- assertVisible: "${TEXT}"
+- tapOn: { id: "donate-thanks-done" }
+- extendedWaitUntil: { visible: "Bundestag", timeout: 10000 }
+- openLink: "democracy://Donate"
+- extendedWaitUntil: { visible: { id: "donate-screen" }, timeout: 15000 }

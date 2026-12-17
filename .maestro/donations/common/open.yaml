@@ -1,0 +1,19 @@
+appId: de.democracy-deutschland.clientapp.internal
+# App starten und den Spenden-Screen per Deep Link öffnen. FRESH=true: vorher App-Daten und Schlüsselbund löschen.
+---
+- runFlow:
+    when: { true: "${FRESH == 'true'}" }
+    commands:
+      - launchApp: { clearState: true, clearKeychain: true, permissions: { all: deny } }
+- runFlow:
+    when: { true: "${FRESH != 'true'}" }
+    commands:
+      - launchApp
+- extendedWaitUntil: { visible: "Bundestag", timeout: 30000 }
+- waitForAnimationToEnd
+- openLink: "democracy://Donate"
+- runFlow:
+    when: { visible: "Öffnen" }
+    commands: [{ tapOn: "Öffnen" }]
+- extendedWaitUntil: { visible: { id: "donate-screen" }, timeout: 15000 }
+- waitForAnimationToEnd

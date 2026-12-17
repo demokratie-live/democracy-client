@@ -1,0 +1,18 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Gebühren geändert
+tags: [stripe]
+# Die App zeigt veraltete Gebühren: Der Server lehnt ab, bevor etwas abgebucht wird, die App lädt neu.
+---
+- runScript: scripts/stripe-only.js
+- runScript: { file: scripts/set.js, env: { QUERY: "reset=1&config=staleFeesOnce" } }
+- startRecording: gebuehren-geaendert
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- runFlow: { file: common/donate.yaml, env: { INTERVAL: one_time, AMOUNT: "1000", EMAIL: "", FEES: "true" } }
+- runFlow: { file: common/card.yaml, env: { NUMBER: "4242424242424242", PAY: "10,35.€ spenden" } }
+- extendedWaitUntil: { visible: ".*(Betrag|Gebühr).*geändert.*", timeout: 30000 }
+- takeScreenshot: info/betrag-geaendert
+- tapOn: { id: "UIButton.Close" }
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: "10,41.€ spenden"
+- stopRecording
+- runScript: scripts/check-privacy.js

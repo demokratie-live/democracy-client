@@ -1,0 +1,6 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Nach dem Scrollen warten, bis der Scrollbalken ausgeblendet ist (Maestro kennt kein „sleep“:
+# auf das Verschwinden eines bleibenden Elements warten, mit Zeitlimit und ohne Fehler).
+---
+- extendedWaitUntil: { notVisible: { id: "${SCREEN}" }, timeout: 1800, optional: true }
+- waitForAnimationToEnd

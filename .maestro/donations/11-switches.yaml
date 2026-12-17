@@ -1,0 +1,26 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Schalter und Ausfall
+tags: [snapshots]
+# Kill-Switch, Dienst nicht erreichbar, Dauerspenden abgeschaltet: Die Bankverbindung bleibt immer sichtbar.
+---
+- runScript: { file: scripts/set.js, env: { QUERY: "reset=1&config=disabled" } }
+- startRecording: schalter
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- scrollUntilVisible: { element: { id: "donate-iban" } }
+- assertNotVisible: { id: "donate-submit" }
+- assertNotVisible: "Direkt in der App spenden"
+- runFlow: { file: common/screen.yaml, env: { NAME: switch-disabled, SCREEN: donate-screen } }
+- runScript: { file: scripts/set.js, env: { QUERY: "config=down" } }
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- scrollUntilVisible: { element: { id: "donate-iban" } }
+- assertNotVisible: { id: "donate-submit" }
+- assertNotVisible: "Direkt in der App spenden"
+- runFlow: { file: common/screen.yaml, env: { NAME: switch-down, SCREEN: donate-screen } }
+- runScript: { file: scripts/set.js, env: { QUERY: "config=oneTimeOnly" } }
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- assertNotVisible: { id: "donate-interval-monthly" }
+- runFlow: { file: common/find.yaml, env: { ID: donate-submit } }
+- assertVisible: "10,00.€ spenden"
+- runFlow: { file: common/screen.yaml, env: { NAME: form-one-time-only, SCREEN: donate-screen } }
+- stopRecording
+- runScript: scripts/check-privacy.js

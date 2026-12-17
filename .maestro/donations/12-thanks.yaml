@@ -1,0 +1,14 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Danke-Screen
+tags: [snapshots]
+# Alle Textvarianten. Erst nach „FERTIG" den nächsten Link öffnen, sonst stapeln sich die Screens.
+---
+- runScript: { file: scripts/set.js, env: { QUERY: "reset=1&config=default" } }
+- startRecording: danke
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- runFlow: { file: common/thanks.yaml, env: { NAME: thanks-one-time, PARAMS: "status=succeeded&interval=one_time&amount=1041&mail=1" } }
+- runFlow: { file: common/thanks.yaml, env: { NAME: thanks-one-time-no-mail, PARAMS: "status=succeeded&interval=one_time&amount=1000&mail=0" } }
+- runFlow: { file: common/thanks.yaml, env: { NAME: thanks-sepa, PARAMS: "status=processing&interval=one_time&amount=1000&mail=1" } }
+- runFlow: { file: common/thanks.yaml, env: { NAME: thanks-monthly, PARAMS: "status=succeeded&interval=monthly&amount=1049&mail=1&next=2030-01-15T11:00:00.000Z" } }
+- stopRecording
+- runScript: { file: scripts/check-privacy.js, env: { ALLOW_NONE: "true" } }

@@ -1,0 +1,13 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Im Stripe-Zahlungsfenster per Karte zahlen: NUMBER (Testkarte), PAY (Beschriftung des Zahlknopfs).
+---
+- extendedWaitUntil: { visible: { id: "card" }, timeout: 30000 }
+- tapOn: { id: "card" }
+- tapOn: "Kartennummer"
+- inputText: "${NUMBER}"
+- tapOn: "Gültig bis"
+- inputText: "1234"
+- tapOn: "CVC"
+- inputText: "123"
+- hideKeyboard: { optional: true }
+- tapOn: { text: "${PAY}", below: { text: "CVC" } }

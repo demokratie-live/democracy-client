@@ -13,6 +13,7 @@ import {
 import { typePolicies } from "./TypePolicies";
 import { NativeModules } from "react-native";
 import { applicationIdLinkMiddleware } from "./ApplicationId";
+import Constants from "expo-constants";
 
 const cache = new InMemoryCache({
   typePolicies,
@@ -60,17 +61,23 @@ const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
   }
 });
 
+// Finanzierungsstand von der Website; für Tests per DONATION_STATUS_URL umstellbar (app.config.ts)
+// Ohne Cookies: Sonst ginge ein Cookie, das die Website setzt, bei jedem Abruf wieder mit.
 const restLink = new RestLink({
-  uri: "https://democracy-deutschland.de/api.php", // ?call=donation_status
+  uri: Constants.expoConfig?.extra?.donationStatusUrl || "https://democracy-deutschland.de/api.php", // ?call=donation_status
+  credentials: "omit",
 });
 
+// restLink steht VOR den Auth-/Header-Links: Die REST-Abfrage des Spendenstands an die Website darf
+// keine Gerätekennung, Telefon-Hashes oder Tokens mitsenden (Trennung von Spenden und Konto). Andere
+// Operationen reicht der RestLink unverändert weiter.
 const link = ApolloLink.from([
   errorLink,
+  restLink,
   versionLinkMiddleware,
   applicationIdLinkMiddleware,
   authLinkMiddleware,
   authLinkAfterware,
-  restLink,
   httpLink,
 ]);
 

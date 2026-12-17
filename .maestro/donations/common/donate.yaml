@@ -1,0 +1,22 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Formular ausfüllen und das Zahlungsfenster öffnen: INTERVAL (one_time|monthly), AMOUNT (Cent),
+# EMAIL (leer: keine), FEES (true: Gebühr übernehmen).
+---
+- runFlow: { file: find.yaml, env: { ID: "donate-interval-${INTERVAL}" } }
+- tapOn: { id: "donate-interval-${INTERVAL}" }
+- runFlow: { file: find.yaml, env: { ID: "donate-amount-${AMOUNT}" } }
+- tapOn: { id: "donate-amount-${AMOUNT}" }
+- runFlow:
+    when: { true: "${FEES == 'true'}" }
+    commands:
+      - runFlow: { file: find.yaml, env: { ID: donate-cover-fees } }
+      - tapOn: { id: donate-cover-fees }
+- runFlow:
+    when: { true: "${EMAIL != ''}" }
+    commands:
+      - runFlow: { file: find.yaml, env: { ID: donate-email } }
+      - tapOn: { id: donate-email }
+      - inputText: "${EMAIL}"
+      - pressKey: enter
+- runFlow: { file: find.yaml, env: { ID: donate-submit } }
+- tapOn: { id: donate-submit }

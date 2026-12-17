@@ -1,0 +1,13 @@
+appId: de.democracy-deutschland.clientapp.internal
+# Element mit testID ID zum Antippen sichtbar machen. Immer vom Seitenanfang aus nach unten suchen:
+# Maestro hält Elemente unter der Kopfleiste für sichtbar und würde sonst auf die Kopfleiste tippen.
+# Möglichst mittig (weg vom Rand); am Seitenende geht das nicht, dann genügt sichtbar.
+---
+- hideKeyboard:
+    optional: true
+- swipe: { start: "50%, 25%", end: "50%, 85%" }
+- swipe: { start: "50%, 25%", end: "50%, 85%" }
+- swipe: { start: "50%, 25%", end: "50%, 85%" }
+- waitForAnimationToEnd
+- scrollUntilVisible: { element: { id: "${ID}" }, centerElement: true, timeout: 6000, optional: true }
+- scrollUntilVisible: { element: { id: "${ID}" }, timeout: 6000 }

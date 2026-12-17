@@ -73,6 +73,39 @@ The application uses a combination of state management solutions:
 3. Token is attached to GraphQL requests using Apollo Link Context
 4. Protected routes check for valid authentication
 
+### In-App Donations
+
+Donations are a deliberately separate service so that payment data never touches accounts or votes.
+
+- **Transport:** plain REST (`src/api/donations/client.ts`) against the donations service
+  (democracy-development `services/donations`, public URL `api.democracy-app.de/donations/v1`),
+  **not** GraphQL and **without** the app's auth headers or cookies (no device hash, no phone hash, no
+  JWT; `credentials: "omit"`). The service runs separately from `democracy-api` and has no database:
+  Stripe is the only store. The ingress logs no access lines for these paths.
+- **Payment UI:** Stripe PaymentSheet in deferred-intent mode (`src/screens/Donate/usePaymentSheetDonation.ts`).
+  The sheet collects the payment method; only after confirmation does the server create the
+  PaymentIntent (one-time) or the Billing subscription (monthly). Card data never reaches our servers.
+  Available payment methods come from the account's default Stripe payment method configuration.
+- **Donor key (monthly):** 32 random bytes (`expo-crypto`), base64url, stored in the keychain
+  (`react-native-keychain`, service `de.democracy.donorKey`, `THIS_DEVICE_ONLY`) only after the server
+  created the subscription and before the payment is confirmed (`src/lib/donorKey.ts`), together with
+  the subscription ID. Sent as `Authorization: DonorKey …` plus `Donation-Subscription: sub_…`; Stripe
+  stores only the key's SHA-256 hash in the subscription metadata. No link to the DEMOCRACY account.
+  A keychain read error is never treated as "no donation" and never deletes the entry (otherwise a
+  second subscription could be created). On another device, donors manage their subscription via the
+  Stripe customer portal (email login link).
+- **Screens/routes:** `Donate` (form, funding status, bank transfer, "Deine Dauerspende" card),
+  `DonateThanks`, `DonateManage` (status, amount, payment method via portal in the in-app browser, cancel).
+  Deep links `democracy://stripe-redirect…` and `democracy://donate/manage` are consumed in
+  `src/app/+native-intent.tsx` without navigation.
+- **Config & kill switch:** `GET /donations/v1/config` (publishable key, presets, fees, legal URLs). If it is
+  unreachable or `enabled: false`, the app shows only funding status and bank details
+  (`useDonationConfig` fallback). Fee preview uses the same integer formula as the server
+  (`src/lib/donationFees.ts`); the server's amount is authoritative.
+- **Docs:** test scenarios and release checklist in `docs/DONATIONS.md`; API contract and runbook in
+  democracy-development `services/donations/README.md`; build notes in `docs/deployment/IOS.md` and
+  `docs/deployment/ANDROID.md`.
+
 ## App Variants
 
 The application supports different build variants:
@@ -84,7 +117,7 @@ These variants are configured through environment variables and the app.config.t
 
 ## Testing Strategy
 
-- **End-to-End Testing**: Using Maestro for testing complete user flows
+- **End-to-End Testing**: Using Maestro for testing complete user flows (donations: `.maestro/donations/`, with videos and screenshot comparison)
 - **Type Checking**: TypeScript for static analysis
 
 ## Performance Considerations

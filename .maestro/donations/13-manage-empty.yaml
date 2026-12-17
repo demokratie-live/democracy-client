@@ -1,0 +1,15 @@
+appId: de.democracy-deutschland.clientapp.internal
+name: Verwaltung ohne Dauerspende
+tags: [snapshots]
+# Neues Gerät: keine Zugangsdaten, also keine Anfrage an den Server; Hinweis auf das Kundenportal.
+---
+- runScript: { file: scripts/set.js, env: { QUERY: "reset=1&config=default" } }
+- startRecording: verwaltung-leer
+- runFlow: { file: common/open.yaml, env: { FRESH: "true" } }
+- assertNotVisible: { id: "donate-monthly-card" }
+- openLink: "democracy://DonateManage"
+- extendedWaitUntil: { visible: "Auf diesem Gerät ist keine Dauerspende hinterlegt.", timeout: 10000 }
+- assertVisible: "Im Kundenportal anmelden"
+- runFlow: { file: common/snapshot.yaml, env: { NAME: manage-empty, ELEMENT: donate-manage-empty } }
+- stopRecording
+- runScript: { file: scripts/check-privacy.js, env: { NO_MONTHLY: "true" } }
