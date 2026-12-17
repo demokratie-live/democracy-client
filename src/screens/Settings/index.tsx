@@ -205,6 +205,7 @@ export const SettingsScreen: React.FC = () => {
               <Switch
                 testID="outcomePushsSwitch"
                 value={!!notificationSettings.outcomePushs}
+                disabled={switching}
                 onValueChange={(value) => {
                   updateNotificationSettings({
                     outcomePushs: value,
@@ -227,6 +228,7 @@ export const SettingsScreen: React.FC = () => {
             component: (
               <Switch
                 value={!!notificationSettings.conferenceWeekPushs}
+                disabled={switching}
                 onValueChange={(value) => {
                   updateNotificationSettings({
                     conferenceWeekPushs: value,
@@ -251,6 +253,7 @@ export const SettingsScreen: React.FC = () => {
         component: (
           <Switch
             value={!!notificationSettings.voteConferenceWeekPushs}
+            disabled={switching}
             onValueChange={(value) => {
               updateNotificationSettings({
                 voteConferenceWeekPushs: value,
@@ -271,6 +274,7 @@ export const SettingsScreen: React.FC = () => {
           component: (
             <Switch
               value={!!notificationSettings.voteTOP100Pushs}
+              disabled={switching}
               onValueChange={(value) => {
                 updateNotificationSettings({
                   voteTOP100Pushs: value,

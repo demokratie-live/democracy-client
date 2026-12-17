@@ -11,7 +11,6 @@ import * as Notifications from "expo-notifications";
 import { useAppState } from "../../../screens/Introduction/PushInstructions/useAppState";
 import {
   NotificationSettings,
-  NotificationSettingsDocument,
   UpdateNotificationSettingsMutationVariables,
   useAddTokenMutation,
   useNotificationSettingsQuery,
@@ -117,7 +116,7 @@ export const NotificationsProvider: React.FC<PropsWithChildren> = ({
   const [permission, setPermission] = useState<PermissionState>("undetermined");
   const [notificationSettings, setNotificationSettings] =
     useState<Settings>(OFF);
-  const { data } = useNotificationSettingsQuery();
+  const { data, refetch } = useNotificationSettingsQuery();
   const [updateSettings] = useUpdateNotificationSettingsMutation();
   const [addToken] = useAddTokenMutation();
   const [removeToken] = useRemoveTokenMutation();
@@ -218,21 +217,30 @@ export const NotificationsProvider: React.FC<PropsWithChildren> = ({
     return () => subscription.remove();
   }, [sync]);
 
+  /**
+   * Schreibt die Schalter. Ob es geklappt hat, sagt die Antwort der Mutation selbst; scheitert nur
+   * das Nachladen danach, gilt der geänderte Stand nicht als Fehler.
+   */
+  const save = useCallback(
+    async (variables: UpdateNotificationSettingsMutationVariables) => {
+      const { data: saved } = await updateSettings({ variables });
+      refetch().catch(() => undefined);
+      return saved?.updateNotificationSettings;
+    },
+    [updateSettings, refetch],
+  );
+
   const update = useCallback(
     async (options: UpdateNotificationSettingsMutationVariables) => {
       setNotificationSettings((previous) => ({ ...previous, ...options }));
-      await updateSettings({
-        variables: withSubscriptions(options),
-        refetchQueries: [{ query: NotificationSettingsDocument }],
-        awaitRefetchQueries: true,
-      }).catch(() => {
+      await save(withSubscriptions(options)).catch(() => {
         // Zurück auf den Stand des Servers
         if (data?.notificationSettings) {
           setNotificationSettings({ ...OFF, ...data.notificationSettings });
         }
       });
     },
-    [updateSettings, data],
+    [save, data],
   );
 
   /**
@@ -240,36 +248,25 @@ export const NotificationsProvider: React.FC<PropsWithChildren> = ({
    * an. Sonst sähe der Schalter aus, als sei Push aus, während weiter Pushes kämen.
    */
   const disable = useCallback(async (): Promise<DisableResult> => {
-    try {
-      await updateSettings({
-        variables: { enabled: false },
-        refetchQueries: [{ query: NotificationSettingsDocument }],
-        awaitRefetchQueries: true,
-      });
-    } catch {
-      return "failed";
-    }
+    const saved = await save({ enabled: false }).catch(() => undefined);
+    if (saved?.enabled !== false) return "failed";
     setNotificationSettings((previous) => ({ ...previous, enabled: false }));
     // Der Server hat die Tokens beim Ausschalten schon gelöscht; das hier räumt nur noch auf.
     await forgetToken().catch(() => undefined);
     await unregisterDevice();
     return "disabled";
-  }, [updateSettings, forgetToken]);
+  }, [save, forgetToken]);
 
   const enable = useCallback(
     async (kinds: PushKinds): Promise<EnableResult> => {
       const result = await requestPermission();
       setPermission(result === "granted" ? "granted" : "denied");
       if (result !== "granted") return result;
-      try {
-        await updateSettings({
-          variables: withSubscriptions({ ...kinds, enabled: true }),
-          refetchQueries: [{ query: NotificationSettingsDocument }],
-          awaitRefetchQueries: true,
-        });
-      } catch {
-        return "failed";
-      }
+      const saved = await save(
+        withSubscriptions({ ...kinds, enabled: true }),
+      ).catch(() => undefined);
+      // Der Server schaltet Push nur für App-Versionen nach 1.5.13 ein
+      if (saved?.enabled !== true) return "failed";
       setNotificationSettings((previous) => ({
         ...previous,
         ...kinds,
@@ -283,7 +280,7 @@ export const NotificationsProvider: React.FC<PropsWithChildren> = ({
       }
       return "enabled";
     },
-    [updateSettings, registerToken, disable],
+    [save, registerToken, disable],
   );
 
   return (
